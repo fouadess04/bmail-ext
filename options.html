@@ -7,7 +7,22 @@
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <div class="page">
+  <input id="configFileInput" type="file" accept=".bmail,.json,application/json" hidden>
+
+  <!-- LOCKED FIRST-TIME GATE (shown until a .bmail config is uploaded) -->
+  <div class="opt-gate" id="optGateScreen" hidden>
+    <div class="opt-gate-card">
+      <div class="brand-mark opt-gate-logo" aria-hidden="true">
+        <img src="icons/bm_mark_white.svg" alt="BMail">
+      </div>
+      <h1>BMail</h1>
+      <p>Upload your <code>.bmail</code> config file to activate your theme, signature, and defaults.</p>
+      <button class="btn-primary-sm opt-gate-btn" id="optGateUploadBtn" type="button">Upload .bmail config</button>
+      <div class="inline-msg" id="optGateMsg" hidden></div>
+    </div>
+  </div>
+
+  <div class="page" id="optMainShell">
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
@@ -15,7 +30,7 @@
         </div>
         <div>
           <h1>BMail</h1>
-          <p class="subtitle">BigoviMail — Offline theme formatting, multi-key &amp; model rotation, and AI tone refinement</p>
+          <p class="subtitle">BigoviMail — Local theme formatting, multi-key &amp; model rotation, and AI tone refinement</p>
         </div>
       </div>
 
@@ -24,48 +39,24 @@
           <span class="dot"></span>
           <span id="syncText">All changes auto-saved</span>
         </span>
-        <input id="configFileInput" type="file" accept=".bmail,.json,application/json" hidden>
-        <button class="btn-secondary" id="uploadConfigBtn" type="button" title="Upload a .bmail config file (theme, signature, defaults)">
-          Upload .bmail
-        </button>
-        <button class="btn-secondary" id="exportConfigBtn" type="button" title="Export your current theme, signature, and defaults as a .bmail file">
-          Export .bmail
-        </button>
         <button class="btn-secondary" id="resetRotationBtn" type="button" title="Reset round-robin key and model counters">
           Reset rotation
         </button>
       </div>
     </header>
 
-    <div class="inline-msg top-io-msg" id="configIoMsg" hidden></div>
-
-    <!-- First-Time Onboarding Banner -->
-    <section class="card welcome-card" id="welcomeCard" hidden>
-      <div class="welcome-body">
-        <div>
-          <span class="welcome-kicker">First-Time Setup Required</span>
-          <h2>Upload your <code>config.bmail</code> to get started</h2>
-          <p>BMail ships with no pre-loaded personal config. Upload a <code>.bmail</code> file (such as <code>bigovi.bmail</code> or <code>fiminine.bmail</code>) to load your theme, signature, and default settings—or configure manually below.</p>
-        </div>
-        <div class="welcome-actions">
-          <button class="btn-primary-sm" id="welcomeUploadBtn" type="button">Upload .bmail file</button>
-          <button class="btn-secondary" id="welcomeDoneBtn" type="button">Configure manually</button>
-        </div>
-      </div>
-    </section>
-
     <!-- Routing & Failover Overview -->
     <section class="card routing-card">
       <div class="routing-left">
         <h2>Routing &amp; Rotation</h2>
-        <p>Keys and models rotate round-robin on each email generation. If an API key, model, or parameter fails or isn't set, the extension automatically rotates or falls back and displays an amber warning toast with Undo.</p>
+        <p>Keys and models rotate round-robin on each email generation. If an API key, model, or parameter fails or isn't set, the extension automatically rotates or falls back to local formatting and displays a warning toast with Undo.</p>
       </div>
       <div class="routing-controls">
         <div class="control-block">
           <label for="generationModeSelect">Default mode</label>
           <select id="generationModeSelect">
-            <option value="ai">AI (Online with automatic offline fallback)</option>
-            <option value="offline">Offline (Local theme only — header + signature)</option>
+            <option value="ai">AI (Online with automatic local fallback)</option>
+            <option value="local">Local (Header + body + signature only)</option>
           </select>
         </div>
         <div class="control-block" id="optAiFunctionBlock">
@@ -88,8 +79,8 @@
         <div class="control-block">
           <label for="providerSelect">Primary provider</label>
           <select id="providerSelect">
-            <option value="openrouter">OpenRouter</option>
             <option value="gemini">Gemini (Google AI)</option>
+            <option value="openrouter">OpenRouter</option>
           </select>
         </div>
         <label class="switch-card" for="allowProviderFallback">
@@ -228,8 +219,8 @@
           </div>
           <div class="preset-row">
             <span class="preset-caption">Quick add:</span>
+            <button class="filter-chip" type="button" data-gem-preset="gemini-3.5-flash">gemini-3.5-flash</button>
             <button class="filter-chip" type="button" data-gem-preset="gemini-2.5-flash">gemini-2.5-flash</button>
-            <button class="filter-chip" type="button" data-gem-preset="gemini-2.5-flash-lite">gemini-2.5-flash-lite</button>
             <button class="filter-chip" type="button" data-gem-preset="gemini-2.5-pro">gemini-2.5-pro</button>
           </div>
           <ul class="pool-list" id="gemModelList"></ul>
@@ -260,29 +251,19 @@
     <section class="card design-card">
       <div class="card-header">
         <div>
-          <h2>Mail Design &amp; Quality Guardrails</h2>
-          <p>Choose how emails are formatted and set non-blocking wording retention warnings.</p>
+          <h2>Mail Content &amp; Quality Guardrails</h2>
+          <p>Customize optional header eyebrow, default instructions, signature, and non-blocking wording retention warnings.</p>
         </div>
       </div>
 
       <div class="grid-two design-grid">
         <div>
           <div class="label-row">
-            <label for="styleMode">Email style mode</label>
+            <label for="eyebrow">Header eyebrow</label>
+            <span class="meta-count">Optional</span>
           </div>
-          <select id="styleMode">
-            <option value="bigovi">Bigovi Mail Design (fixed editorial tokens, cards &amp; signature)</option>
-            <option value="custom">Custom HTML (free-form inline table layout)</option>
-          </select>
-
-          <div class="field-spacer">
-            <div class="label-row">
-              <label for="eyebrow">Header eyebrow (Bigovi mode)</label>
-              <span class="meta-count">Optional</span>
-            </div>
-            <input id="eyebrow" type="text" placeholder="Leave empty to omit (Subject field sets header title)">
-            <small class="help-text">When composing an inline reply with no Subject field, the dark header banner is omitted automatically.</small>
-          </div>
+          <input id="eyebrow" type="text" placeholder="Leave empty to omit (Subject field sets header title)">
+          <small class="help-text">When composing an inline reply with no Subject field, the header banner is omitted automatically.</small>
 
           <div class="field-spacer">
             <div class="label-row">
@@ -299,72 +280,7 @@
             <label for="customInstructions">Default custom instructions</label>
             <span class="meta-count">Synced with Popup</span>
           </div>
-          <textarea id="customInstructions" rows="3" placeholder="Optional tone or presentation notes applied to generations…"></textarea>
-
-          <div class="field-spacer">
-            <div class="label-row">
-              <label for="stylePrompt">Custom style direction (Custom HTML mode)</label>
-            </div>
-            <textarea id="stylePrompt" rows="4" placeholder="Clean, modern, readable. Light background, dark text…"></textarea>
-          </div>
-        </div>
-      </div>
-
-      <!-- Theme Palette Section -->
-      <div class="section-block">
-        <div class="label-row">
-          <label>Email Theme Colors (included in JSON export/upload)</label>
-          <div class="theme-actions">
-            <label class="toggle-inline-opt" title="Include your saved API keys when clicking Export config">
-              <input type="checkbox" id="exportIncludeKeys">
-              <span>Include keys on export</span>
-            </label>
-            <button class="icon-sm" id="resetThemeBtn" type="button">Reset theme</button>
-          </div>
-        </div>
-        <div class="theme-grid">
-          <label class="swatch-field">
-            <span>Header / Ink</span>
-            <div class="swatch-row">
-              <input type="color" id="themeInk" value="#14161F">
-              <code id="themeInkHex">#14161F</code>
-            </div>
-          </label>
-          <label class="swatch-field">
-            <span>Page background</span>
-            <div class="swatch-row">
-              <input type="color" id="themeBgPage" value="#F4F5F7">
-              <code id="themeBgPageHex">#F4F5F7</code>
-            </div>
-          </label>
-          <label class="swatch-field">
-            <span>Card background</span>
-            <div class="swatch-row">
-              <input type="color" id="themeBgContainer" value="#FFFFFF">
-              <code id="themeBgContainerHex">#FFFFFF</code>
-            </div>
-          </label>
-          <label class="swatch-field">
-            <span>Body text</span>
-            <div class="swatch-row">
-              <input type="color" id="themeBody" value="#4A4E5C">
-              <code id="themeBodyHex">#4A4E5C</code>
-            </div>
-          </label>
-          <label class="swatch-field">
-            <span>Border</span>
-            <div class="swatch-row">
-              <input type="color" id="themeBorder" value="#E7E8ED">
-              <code id="themeBorderHex">#E7E8ED</code>
-            </div>
-          </label>
-          <label class="swatch-field">
-            <span>Card accent</span>
-            <div class="swatch-row">
-              <input type="color" id="themeAccent" value="#5B4B8A">
-              <code id="themeAccentHex">#5B4B8A</code>
-            </div>
-          </label>
+          <textarea id="customInstructions" rows="5" placeholder="Optional tone or presentation notes applied to generations…"></textarea>
         </div>
       </div>
 
@@ -409,6 +325,18 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Import Other .bmail Config Card -->
+    <section class="card import-card" aria-label="Import BMail Config">
+      <div class="about-row">
+        <div>
+          <h2>Import <code>.bmail</code> Config</h2>
+          <p class="about-desc">Active profile: <strong id="activeConfigName">Loaded</strong> — upload another <code>.bmail</code> file to switch theme, signature, and defaults.</p>
+        </div>
+        <button class="btn-primary-sm" id="importBmailBtn" type="button">Upload .bmail file</button>
+      </div>
+      <div class="inline-msg" id="configIoMsg" hidden></div>
     </section>
 
     <!-- About Section -->

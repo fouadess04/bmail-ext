@@ -618,6 +618,9 @@
       gap: 6px;
       pointer-events: auto;
     }
+    .bcr-bar[hidden] {
+      display: none !important;
+    }
     .bcr-restyle {
       width: 34px;
       height: 34px;
@@ -1773,10 +1776,15 @@
     shadow.append(styleEl, bar, popoverEl, toastEl);
     host.appendChild(mount);
     uiMap.set(body, ui);
+    const applyGate = cfg => {
+      const ready = Boolean(cfg && cfg.setupCompleted);
+      bar.hidden = !ready;
+      if (!ready) popoverEl.hidden = true;
+      if (cfg?.theme?.ink) mount.style.setProperty("--bcr-ink", cfg.theme.ink);
+    };
     if (typeof BCRConfig !== "undefined") {
-      BCRConfig.getConfig().then(cfg => {
-        if (cfg?.theme?.ink) mount.style.setProperty("--bcr-ink", cfg.theme.ink);
-      });
+      BCRConfig.getConfig().then(applyGate);
+      BCRConfig.onConfigChanged(applyGate);
     }
     return ui;
   }

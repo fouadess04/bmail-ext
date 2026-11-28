@@ -4,7 +4,7 @@
   const DEFAULT_MIN_WORD_KEEP = 80;
   const DEFAULT_OR_MODEL = "openrouter/auto";
   const DEFAULT_OR_FREE_MODEL = "openrouter/free";
-  const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+  const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
   const DEFAULT_SIGNATURE_URL = "";
   const DEFAULT_SIGNATURE_ALT = "";
   const DEFAULT_SIGNATURE_WIDTH = 180;
@@ -32,10 +32,10 @@
   const DEFAULTS = Object.freeze({
     setupCompleted: false,
     configName: "",
-    generationMode: "ai", // "ai" | "offline"
+    generationMode: "ai", // "ai" | "local"
     aiFunction: "style", // "style" | "reformulate"
     aiTone: "professional", // "professional" | "warm" | "concise" | "executive" | "friendly"
-    provider: "openrouter", // "openrouter" | "gemini"
+    provider: "gemini", // "gemini" | "openrouter"
     allowProviderFallback: true,
     openrouterAutoMode: "smart", // "smart" | "free" | "balanced" | "manual"
     openrouterAutoResolved: false,
@@ -43,7 +43,7 @@
     openrouterModels: [DEFAULT_OR_MODEL],
     geminiKeys: [],
     geminiModels: [DEFAULT_GEMINI_MODEL],
-    styleMode: "bigovi", // "bigovi" | "custom"
+    styleMode: "bigovi",
     eyebrow: "",
     theme: DEFAULT_THEME,
     signatureEnabled: false,
@@ -149,11 +149,11 @@
   function normalizeConfig(raw = {}) {
     const setupCompleted = Boolean(raw.setupCompleted);
     const configName = typeof raw.configName === "string" ? raw.configName.trim() : "";
-    const generationMode = raw.generationMode === "offline" ? "offline" : "ai";
+    const generationMode = raw.generationMode === "local" || raw.generationMode === "offline" ? "local" : "ai";
     const aiFunction = raw.aiFunction === "reformulate" ? "reformulate" : "style";
     const validTones = new Set(["professional", "warm", "concise", "executive", "friendly"]);
     const aiTone = validTones.has(raw.aiTone) ? raw.aiTone : "professional";
-    const provider = raw.provider === "gemini" ? "gemini" : "openrouter";
+    const provider = raw.provider === "openrouter" ? "openrouter" : "gemini";
     const allowProviderFallback = raw.allowProviderFallback !== false;
     const validAutoModes = new Set(["smart", "free", "balanced", "manual"]);
     const openrouterAutoMode = validAutoModes.has(raw.openrouterAutoMode) ? raw.openrouterAutoMode : "smart";
@@ -184,7 +184,7 @@
       geminiModels = [DEFAULT_GEMINI_MODEL];
     }
 
-    const styleMode = raw.styleMode === "custom" ? "custom" : "bigovi";
+    const styleMode = "bigovi";
     const eyebrow = typeof raw.eyebrow === "string" ? raw.eyebrow.trim() : "";
     const theme = normalizeTheme(raw.theme);
     const signatureEnabled = Boolean(raw.signatureEnabled);
@@ -274,7 +274,7 @@
     const warnings = [];
 
     if (raw.provider && raw.provider !== "openrouter" && raw.provider !== "gemini") {
-      warnings.push(`Unknown provider "${raw.provider}" — defaulted to OpenRouter.`);
+      warnings.push(`Unknown provider "${raw.provider}" — defaulted to Gemini.`);
     }
 
     if (raw.minWordKeep !== undefined && raw.minWordKeep !== "" && raw.minWordKeep !== null) {

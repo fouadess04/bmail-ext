@@ -409,7 +409,7 @@ async function restyle(html, options = {}) {
     }
   }
 
-  if (!isRegenerate && config.generationMode === "offline") {
+  if (!isRegenerate && config.generationMode === "local") {
     return {
       text: "",
       mode: "local-fallback",

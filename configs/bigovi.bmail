@@ -36,19 +36,17 @@
     "generationMode": "ai",
     "aiFunction": "style",
     "aiTone": "professional",
-    "provider": "openrouter",
+    "provider": "gemini",
     "allowProviderFallback": true,
     "openrouterAutoMode": "smart",
     "openrouterModels": [
       "openrouter/auto"
     ],
     "geminiModels": [
-      "gemini-2.5-flash"
+      "gemini-3.5-flash"
     ],
-    "styleMode": "bigovi",
     "eyebrow": "",
     "customInstructions": "",
-    "minWordKeep": 80,
-    "style": "Clean, modern, readable. Light background, dark text, one accent colour for links and headings, generous spacing."
+    "minWordKeep": 80
   }
 }

@@ -36,19 +36,17 @@
     "generationMode": "ai",
     "aiFunction": "style",
     "aiTone": "warm",
-    "provider": "openrouter",
+    "provider": "gemini",
     "allowProviderFallback": true,
     "openrouterAutoMode": "smart",
     "openrouterModels": [
       "openrouter/auto"
     ],
     "geminiModels": [
-      "gemini-2.5-flash"
+      "gemini-3.5-flash"
     ],
-    "styleMode": "bigovi",
     "eyebrow": "",
     "customInstructions": "",
-    "minWordKeep": 80,
-    "style": "Soft blush editorial theme with deep rose headings, Playfair Display and Quicksand typography, flat sharp corners, and muted rose/raspberry/terracotta accents."
+    "minWordKeep": 80
   }
 }

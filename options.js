@@ -35,13 +35,19 @@ function showMsg(id, text, kind = "ok") {
 async function renderAll(cfg) {
   state = cfg;
   BCRConfig.applyUiTheme(cfg);
+
+  const isReady = Boolean(cfg.setupCompleted);
+  $("optGateScreen").hidden = isReady;
+  $("optMainShell").hidden = !isReady;
+  if (!isReady) return;
+
   const rot = await BCRConfig.getRotationState();
 
   $("generationModeSelect").value = cfg.generationMode;
   $("aiFunctionSelect").value = cfg.aiFunction;
   $("aiToneSelect").value = cfg.aiTone;
-  $("optAiFunctionBlock").hidden = cfg.generationMode === "offline";
-  $("optAiToneBlock").hidden = cfg.generationMode === "offline" || cfg.aiFunction !== "reformulate";
+  $("optAiFunctionBlock").hidden = cfg.generationMode === "local";
+  $("optAiToneBlock").hidden = cfg.generationMode === "local" || cfg.aiFunction !== "reformulate";
 
   $("providerSelect").value = cfg.provider;
   $("allowProviderFallback").checked = cfg.allowProviderFallback;
@@ -85,30 +91,13 @@ async function renderAll(cfg) {
   if (!$("gemCatalogList").hidden) renderCatalog("gemini");
 
   // Design & Guardrails
-  $("styleMode").value = cfg.styleMode;
   if (document.activeElement !== $("eyebrow")) $("eyebrow").value = cfg.eyebrow || "";
   if (document.activeElement !== $("customInstructions")) $("customInstructions").value = cfg.customInstructions || "";
-  if (document.activeElement !== $("stylePrompt")) $("stylePrompt").value = cfg.style || "";
   $("minWordKeep").value = cfg.minWordKeep;
   $("minWordKeepLabel").textContent = `${cfg.minWordKeep}%`;
 
-  // First-time Welcome Banner
-  const isWelcomeParam = new URLSearchParams(location.search).get("welcome") === "1";
-  $("welcomeCard").hidden = Boolean(cfg.setupCompleted && !isWelcomeParam);
-
-  // Theme Swatches
-  const theme = cfg.theme || BCRConfig.DEFAULT_THEME;
-  const setSwatch = (id, hex) => {
-    const val = String(hex || "#14161F").toUpperCase();
-    $(id).value = val;
-    $(`${id}Hex`).textContent = val;
-  };
-  setSwatch("themeInk", theme.ink);
-  setSwatch("themeBgPage", theme.bgPage);
-  setSwatch("themeBgContainer", theme.bgContainer);
-  setSwatch("themeBody", theme.body);
-  setSwatch("themeBorder", theme.border);
-  setSwatch("themeAccent", (theme.accents && theme.accents[1]) || "#5B4B8A");
+  // Active .bmail Profile
+  $("activeConfigName").textContent = cfg.configName || "Custom .bmail profile";
 
   // Static Signature
   $("signatureEnabled").checked = cfg.signatureEnabled;
@@ -418,23 +407,14 @@ $("resetRotationBtn").addEventListener("click", async () => {
   await renderAll(await BCRConfig.getConfig());
 });
 
-// Config Upload / Export & First-Time Setup
+// .bmail Config Upload (First-Time Gate + Bottom Settings Card)
 function triggerUploadPicker() {
   $("configFileInput").value = "";
   $("configFileInput").click();
 }
 
-$("uploadConfigBtn").addEventListener("click", triggerUploadPicker);
-$("welcomeUploadBtn").addEventListener("click", triggerUploadPicker);
-
-$("welcomeDoneBtn").addEventListener("click", async () => {
-  const updated = await BCRConfig.updateConfig({ setupCompleted: true });
-  if (location.search.includes("welcome=1")) {
-    history.replaceState(null, "", location.pathname);
-  }
-  flashSynced("Setup saved");
-  await renderAll(updated);
-});
+$("optGateUploadBtn").addEventListener("click", triggerUploadPicker);
+$("importBmailBtn").addEventListener("click", triggerUploadPicker);
 
 $("configFileInput").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
@@ -445,70 +425,14 @@ $("configFileInput").addEventListener("change", async e => {
     if (location.search.includes("welcome=1")) {
       history.replaceState(null, "", location.pathname);
     }
+    showMsg("optGateMsg", "", "ok");
     showMsg("configIoMsg", `Loaded "${updated.configName || file.name}" — Theme, Signature & Defaults synced with UI.`, "ok");
     flashSynced("Config loaded");
     await renderAll(updated);
   } catch (err) {
-    showMsg("configIoMsg", `Could not load .bmail config: ${err.message}`, "err");
+    const targetMsg = state && state.setupCompleted ? "configIoMsg" : "optGateMsg";
+    showMsg(targetMsg, `Could not load .bmail config: ${err.message}`, "err");
   }
-});
-
-$("exportConfigBtn").addEventListener("click", async () => {
-  const cfg = await BCRConfig.getConfig();
-  const includeKeys = Boolean($("exportIncludeKeys").checked);
-  const payload = BCRConfig.exportConfigPayload(cfg, { includeKeys });
-  const slug = String(cfg.configName || "config")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "config";
-  const filename = `${slug}.bmail`;
-  const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showMsg(
-    "configIoMsg",
-    includeKeys
-      ? `Exported ${filename} (including API keys — keep private).`
-      : `Exported ${filename} (Theme, Signature & Defaults; API keys excluded).`,
-    "ok"
-  );
-});
-
-// Theme Swatch Handlers
-async function saveThemePatch() {
-  const cur = (state && state.theme) || BCRConfig.DEFAULT_THEME;
-  const accents = Array.isArray(cur.accents) ? [...cur.accents] : [...BCRConfig.DEFAULT_THEME.accents];
-  accents[0] = $("themeInk").value.toUpperCase();
-  accents[1] = $("themeAccent").value.toUpperCase();
-  const nextTheme = {
-    ...cur,
-    ink: $("themeInk").value.toUpperCase(),
-    bgPage: $("themeBgPage").value.toUpperCase(),
-    bgContainer: $("themeBgContainer").value.toUpperCase(),
-    body: $("themeBody").value.toUpperCase(),
-    border: $("themeBorder").value.toUpperCase(),
-    accents
-  };
-  const updated = await BCRConfig.updateConfig({ theme: nextTheme, setupCompleted: true });
-  flashSynced("Theme saved");
-  await renderAll(updated);
-}
-
-for (const id of ["themeInk", "themeBgPage", "themeBgContainer", "themeBody", "themeBorder", "themeAccent"]) {
-  $(id).addEventListener("input", () => {
-    $(`${id}Hex`).textContent = $(id).value.toUpperCase();
-  });
-  $(id).addEventListener("change", saveThemePatch);
-}
-
-$("resetThemeBtn").addEventListener("click", async () => {
-  const updated = await BCRConfig.updateConfig({ theme: BCRConfig.DEFAULT_THEME });
-  flashSynced("Theme reset to Bigovi defaults");
-  await renderAll(updated);
 });
 
 // OpenRouter Key Pool
@@ -726,12 +650,6 @@ $("gemLookupBtn").addEventListener("click", async () => {
 });
 
 // Design & Guardrails Auto-Save
-$("styleMode").addEventListener("change", async e => {
-  const updated = await BCRConfig.updateConfig({ styleMode: e.target.value });
-  flashSynced();
-  await renderAll(updated);
-});
-
 let debounceTimer = null;
 function debouncedSave(patchBuilder) {
   clearTimeout(debounceTimer);
@@ -746,7 +664,6 @@ $("eyebrow").addEventListener("input", () => debouncedSave(() => ({ eyebrow: $("
 $("customInstructions").addEventListener("input", () =>
   debouncedSave(() => ({ customInstructions: $("customInstructions").value }))
 );
-$("stylePrompt").addEventListener("input", () => debouncedSave(() => ({ style: $("stylePrompt").value })));
 
 $("minWordKeep").addEventListener("input", () => {
   $("minWordKeepLabel").textContent = `${$("minWordKeep").value}%`;

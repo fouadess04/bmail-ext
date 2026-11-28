@@ -52,6 +52,12 @@ function getProviderModels(cfg, prov = cfg.provider) {
 async function renderUI(cfg) {
   currentConfig = cfg;
   BCRConfig.applyUiTheme(cfg);
+
+  const isReady = Boolean(cfg.setupCompleted);
+  $("gateScreen").hidden = isReady;
+  $("appShell").hidden = !isReady;
+  if (!isReady) return;
+
   const prov = cfg.provider;
   const provLabel = prov === "gemini" ? "Gemini" : "OpenRouter";
   const otherProv = prov === "gemini" ? "openrouter" : "gemini";
@@ -62,12 +68,9 @@ async function renderUI(cfg) {
   // Readiness Pill
   const pill = $("readinessPill");
   pill.classList.remove("is-warn", "is-err");
-  if (!cfg.setupCompleted) {
-    pill.classList.add("is-warn");
-    $("statusLine").textContent = "Setup needed · Upload a .bmail config";
-  } else if (cfg.generationMode === "offline") {
+  if (cfg.generationMode === "local") {
     const themeLabel = cfg.configName || "Local theme";
-    $("statusLine").textContent = `Offline · ${themeLabel}`;
+    $("statusLine").textContent = `Local · ${themeLabel}`;
   } else if (keys.length > 0) {
     const modelTotal = models.length || 1;
     $("statusLine").textContent = `AI Assisted · ${keys.length} key${keys.length > 1 ? "s" : ""} · ${modelTotal} model${modelTotal > 1 ? "s" : ""}`;
@@ -76,12 +79,8 @@ async function renderUI(cfg) {
     $("statusLine").textContent = `No ${provLabel} key · Will fallback to ${otherProv === "gemini" ? "Gemini" : "OpenRouter"}`;
   } else {
     pill.classList.add("is-warn");
-    $("statusLine").textContent = "Offline theme ready · Add API key for AI";
+    $("statusLine").textContent = "Local theme ready · Add API key for AI";
   }
-
-  // First-time onboarding strip (gate generation until a .bmail config is uploaded/set)
-  $("onboardStrip").hidden = Boolean(cfg.setupCompleted);
-  $("generate").disabled = !cfg.setupCompleted;
 
   // Sync Custom Instructions & Tone Chips without interrupting typing
   if (document.activeElement !== $("instructions")) {
@@ -98,7 +97,7 @@ async function renderUI(cfg) {
   document.querySelectorAll("[data-ai-fn]").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.aiFn === cfg.aiFunction);
   });
-  $("aiFunctionWrap").hidden = cfg.generationMode === "offline";
+  $("aiFunctionWrap").hidden = cfg.generationMode === "local";
   $("aiToneWrap").hidden = cfg.aiFunction !== "reformulate";
   $("aiTone").value = cfg.aiTone;
 
@@ -357,8 +356,7 @@ for (const tab of document.querySelectorAll(".tab")) {
 
 $("openOptions").addEventListener("click", () => api.runtime.openOptionsPage());
 
-$("popupSetupBtn").addEventListener("click", () => api.runtime.openOptionsPage());
-$("popupUploadBtn").addEventListener("click", () => {
+$("gateUploadBtn").addEventListener("click", () => {
   $("popupConfigFile").value = "";
   $("popupConfigFile").click();
 });
@@ -368,11 +366,12 @@ $("popupConfigFile").addEventListener("change", async e => {
   try {
     const text = await file.text();
     const updated = await BCRConfig.importConfigPayload(text);
+    showBanner("gateBanner", "", "ok");
     flashSaved();
     await renderUI(updated);
-    showBanner("genBanner", `Loaded "${updated.configName || file.name}" — Theme & Signature active.`, "ok");
+    showBanner("genBanner", `Loaded "${updated.configName || file.name}".`, "ok");
   } catch (err) {
-    showBanner("genBanner", `Invalid .bmail config: ${err.message}`, "err");
+    showBanner("gateBanner", `Invalid .bmail config: ${err.message}`, "err");
   }
 });
 
