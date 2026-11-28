@@ -672,9 +672,9 @@ button {
 }
 
 .welcome-card {
-  background: linear-gradient(135deg, #14161f 0%, #232738 100%);
+  background: var(--ink);
   color: #ffffff;
-  border-color: #14161f;
+  border-color: var(--ink);
 }
 
 .welcome-card[hidden] {

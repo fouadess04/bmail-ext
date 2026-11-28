@@ -5,8 +5,8 @@
   const DEFAULT_OR_MODEL = "openrouter/auto";
   const DEFAULT_OR_FREE_MODEL = "openrouter/free";
   const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-  const DEFAULT_SIGNATURE_URL = "https://bpublic.vercel.app/Signature/signature-black-bg.gif";
-  const DEFAULT_SIGNATURE_ALT = "Essaidi Fouad";
+  const DEFAULT_SIGNATURE_URL = "";
+  const DEFAULT_SIGNATURE_ALT = "";
   const DEFAULT_SIGNATURE_WIDTH = 180;
   const DEFAULT_STYLE =
     "Clean, modern, readable. Light background, dark text, one accent colour for links and headings, generous spacing.";
@@ -17,6 +17,7 @@
     border: "#E7E8ED",
     divider: "#ECEDF1",
     ink: "#14161F",
+    headerEyebrowColor: "#9AA0B4",
     body: "#4A4E5C",
     muted: "#9AA0B4",
     desc: "#5B5F70",
@@ -24,11 +25,13 @@
     copy: "#31333F",
     accents: Object.freeze(["#14161F", "#5B4B8A", "#8A5B3D", "#3F6B5E", "#7A6A3A"]),
     sansFont: "'Inter', Arial, sans-serif",
-    serifFont: "'Source Serif 4', Georgia, serif"
+    serifFont: "'Source Serif 4', Georgia, serif",
+    cardTitleUsesSerif: false
   });
 
   const DEFAULTS = Object.freeze({
     setupCompleted: false,
+    configName: "",
     generationMode: "ai", // "ai" | "offline"
     aiFunction: "style", // "style" | "reformulate"
     aiTone: "professional", // "professional" | "warm" | "concise" | "executive" | "friendly"
@@ -43,11 +46,12 @@
     styleMode: "bigovi", // "bigovi" | "custom"
     eyebrow: "",
     theme: DEFAULT_THEME,
-    signatureEnabled: true,
+    signatureEnabled: false,
     signatureImageUrl: DEFAULT_SIGNATURE_URL,
     signatureAltName: DEFAULT_SIGNATURE_ALT,
     signatureWidth: DEFAULT_SIGNATURE_WIDTH,
     signatureText: "",
+    signatureFilter: "",
     customInstructions: "",
     minWordKeep: DEFAULT_MIN_WORD_KEEP,
     style: DEFAULT_STYLE
@@ -110,31 +114,41 @@
     return s;
   }
 
+  function safeCssFilter(val) {
+    const s = String(val || "").trim();
+    if (!s || /[;{}<>]|url\s*\(|javascript:|expression\s*\(/i.test(s)) return "";
+    return s;
+  }
+
   function normalizeTheme(rawTheme = {}) {
     const t = rawTheme && typeof rawTheme === "object" ? rawTheme : {};
     const rawAccents = Array.isArray(t.accents) ? t.accents : [];
     const cleanAccents = rawAccents
       .map(c => safeHex(c, ""))
       .filter(Boolean);
+    const muted = safeHex(t.muted, DEFAULT_THEME.muted);
     return {
       bgPage: safeHex(t.bgPage, DEFAULT_THEME.bgPage),
       bgContainer: safeHex(t.bgContainer, DEFAULT_THEME.bgContainer),
       border: safeHex(t.border, DEFAULT_THEME.border),
       divider: safeHex(t.divider, DEFAULT_THEME.divider),
       ink: safeHex(t.ink, DEFAULT_THEME.ink),
+      headerEyebrowColor: safeHex(t.headerEyebrowColor, muted),
       body: safeHex(t.body, DEFAULT_THEME.body),
-      muted: safeHex(t.muted, DEFAULT_THEME.muted),
+      muted,
       desc: safeHex(t.desc, DEFAULT_THEME.desc),
       cardBg: safeHex(t.cardBg, DEFAULT_THEME.cardBg),
       copy: safeHex(t.copy, DEFAULT_THEME.copy),
       accents: cleanAccents.length ? cleanAccents : [...DEFAULT_THEME.accents],
       sansFont: safeFontStack(t.sansFont, DEFAULT_THEME.sansFont),
-      serifFont: safeFontStack(t.serifFont, DEFAULT_THEME.serifFont)
+      serifFont: safeFontStack(t.serifFont, DEFAULT_THEME.serifFont),
+      cardTitleUsesSerif: Boolean(t.cardTitleUsesSerif)
     };
   }
 
   function normalizeConfig(raw = {}) {
     const setupCompleted = Boolean(raw.setupCompleted);
+    const configName = typeof raw.configName === "string" ? raw.configName.trim() : "";
     const generationMode = raw.generationMode === "offline" ? "offline" : "ai";
     const aiFunction = raw.aiFunction === "reformulate" ? "reformulate" : "style";
     const validTones = new Set(["professional", "warm", "concise", "executive", "friendly"]);
@@ -173,7 +187,7 @@
     const styleMode = raw.styleMode === "custom" ? "custom" : "bigovi";
     const eyebrow = typeof raw.eyebrow === "string" ? raw.eyebrow.trim() : "";
     const theme = normalizeTheme(raw.theme);
-    const signatureEnabled = raw.signatureEnabled !== false;
+    const signatureEnabled = Boolean(raw.signatureEnabled);
     const signatureImageUrl =
       typeof raw.signatureImageUrl === "string" ? raw.signatureImageUrl.trim() : DEFAULT_SIGNATURE_URL;
     const signatureAltName =
@@ -183,6 +197,7 @@
       ? Math.min(420, Math.max(60, Math.round(rawSigW)))
       : DEFAULT_SIGNATURE_WIDTH;
     const signatureText = typeof raw.signatureText === "string" ? raw.signatureText.trim() : "";
+    const signatureFilter = safeCssFilter(raw.signatureFilter);
     const customInstructions = typeof raw.customInstructions === "string" ? raw.customInstructions : "";
     const minWordKeep = clampWordKeep(raw.minWordKeep ?? DEFAULT_MIN_WORD_KEEP);
     const style = typeof raw.style === "string" ? raw.style : DEFAULT_STYLE;
@@ -190,6 +205,7 @@
 
     return {
       setupCompleted,
+      configName,
       generationMode,
       aiFunction,
       aiTone,
@@ -209,6 +225,7 @@
       signatureAltName,
       signatureWidth,
       signatureText,
+      signatureFilter,
       customInstructions,
       minWordKeep,
       style
@@ -698,6 +715,7 @@
     const c = normalizeConfig(cfg);
     const payload = {
       schema: "bmail-config-v1",
+      name: c.configName || "Custom BMail Config",
       exportedAt: new Date().toISOString(),
       theme: c.theme,
       signature: {
@@ -705,7 +723,8 @@
         imageUrl: c.signatureImageUrl,
         altName: c.signatureAltName,
         width: c.signatureWidth,
-        text: c.signatureText
+        text: c.signatureText,
+        filter: c.signatureFilter
       },
       defaults: {
         generationMode: c.generationMode,
@@ -735,7 +754,7 @@
   async function importConfigPayload(input) {
     const parsed = typeof input === "string" ? JSON.parse(input) : input;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("Invalid config JSON: expected an object.");
+      throw new Error("Invalid .bmail config: expected a JSON object.");
     }
 
     const d = parsed.defaults && typeof parsed.defaults === "object" ? parsed.defaults : parsed;
@@ -744,12 +763,16 @@
 
     const patch = { setupCompleted: true };
 
+    if (typeof parsed.name === "string" && parsed.name.trim()) {
+      patch.configName = parsed.name.trim();
+    }
+
     if (parsed.theme && typeof parsed.theme === "object") {
       patch.theme = normalizeTheme(parsed.theme);
     }
 
     if ("enabled" in sig || "signatureEnabled" in sig) {
-      patch.signatureEnabled = sig.enabled ?? sig.signatureEnabled;
+      patch.signatureEnabled = Boolean(sig.enabled ?? sig.signatureEnabled);
     }
     if ("imageUrl" in sig || "signatureImageUrl" in sig) {
       patch.signatureImageUrl = sig.imageUrl ?? sig.signatureImageUrl;
@@ -762,6 +785,9 @@
     }
     if ("text" in sig || "signatureText" in sig) {
       patch.signatureText = sig.text ?? sig.signatureText;
+    }
+    if ("filter" in sig || "signatureFilter" in sig) {
+      patch.signatureFilter = sig.filter ?? sig.signatureFilter;
     }
 
     const defaultFields = [
@@ -802,9 +828,24 @@
     return updateConfig(patch);
   }
 
+  function applyUiTheme(cfg, rootEl) {
+    const target = rootEl || (typeof document !== "undefined" ? document.documentElement : null);
+    if (!target || !target.style) return;
+    const t = normalizeTheme(cfg?.theme);
+    target.style.setProperty("--bg", t.bgPage);
+    target.style.setProperty("--card", t.bgContainer);
+    target.style.setProperty("--ink", t.ink);
+    target.style.setProperty("--ink-soft", (t.accents && t.accents[1]) || t.ink);
+    target.style.setProperty("--body", t.body);
+    target.style.setProperty("--muted", t.desc || t.muted);
+    target.style.setProperty("--border", t.border);
+    target.style.setProperty("--border-strong", t.muted || t.border);
+    target.style.setProperty("--card-tint", t.cardBg);
+  }
+
   function getSenderTokens(cfg) {
     const tokens = new Set(["bigovi", "aka"]);
-    const alt = String(cfg?.signatureAltName || DEFAULT_SIGNATURE_ALT).toLowerCase();
+    const alt = String(cfg?.signatureAltName || "").toLowerCase();
     for (const w of alt.match(/[\p{L}\p{N}]+/gu) || []) {
       if (w.length >= 2) tokens.add(w);
     }
@@ -829,6 +870,7 @@
     normalizeConfig,
     exportConfigPayload,
     importConfigPayload,
+    applyUiTheme,
     getRawConfig,
     getConfig,
     updateConfig,

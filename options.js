@@ -34,6 +34,7 @@ function showMsg(id, text, kind = "ok") {
 
 async function renderAll(cfg) {
   state = cfg;
+  BCRConfig.applyUiTheme(cfg);
   const rot = await BCRConfig.getRotationState();
 
   $("generationModeSelect").value = cfg.generationMode;
@@ -444,11 +445,11 @@ $("configFileInput").addEventListener("change", async e => {
     if (location.search.includes("welcome=1")) {
       history.replaceState(null, "", location.pathname);
     }
-    showMsg("configIoMsg", `Imported "${file.name}" — Theme, Signature & Defaults applied.`, "ok");
-    flashSynced("Config imported");
+    showMsg("configIoMsg", `Loaded "${updated.configName || file.name}" — Theme, Signature & Defaults synced with UI.`, "ok");
+    flashSynced("Config loaded");
     await renderAll(updated);
   } catch (err) {
-    showMsg("configIoMsg", `Could not import config: ${err.message}`, "err");
+    showMsg("configIoMsg", `Could not load .bmail config: ${err.message}`, "err");
   }
 });
 
@@ -456,18 +457,23 @@ $("exportConfigBtn").addEventListener("click", async () => {
   const cfg = await BCRConfig.getConfig();
   const includeKeys = Boolean($("exportIncludeKeys").checked);
   const payload = BCRConfig.exportConfigPayload(cfg, { includeKeys });
+  const slug = String(cfg.configName || "config")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "config";
+  const filename = `${slug}.bmail`;
   const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "bmail-config.json";
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   showMsg(
     "configIoMsg",
     includeKeys
-      ? "Exported bmail-config.json (including API keys — keep private)."
-      : "Exported bmail-config.json (Theme, Signature & Defaults; API keys excluded).",
+      ? `Exported ${filename} (including API keys — keep private).`
+      : `Exported ${filename} (Theme, Signature & Defaults; API keys excluded).`,
     "ok"
   );
 });

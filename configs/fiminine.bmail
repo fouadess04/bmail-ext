@@ -1,0 +1,54 @@
+{
+  "schema": "bmail-config-v1",
+  "name": "Blush Girly — Feminine Edition",
+  "theme": {
+    "bgPage": "#FDF6F8",
+    "bgContainer": "#FFFFFF",
+    "border": "#F2DEE5",
+    "divider": "#F6E7ED",
+    "ink": "#7A2E4A",
+    "headerEyebrowColor": "#E8B9C9",
+    "body": "#5C4450",
+    "muted": "#C9A0B0",
+    "desc": "#8C6B78",
+    "cardBg": "#FDF9FA",
+    "copy": "#5C4450",
+    "accents": [
+      "#7A2E4A",
+      "#B0577D",
+      "#C48A6B",
+      "#9E6B84",
+      "#B8859A"
+    ],
+    "sansFont": "'Quicksand', Arial, sans-serif",
+    "serifFont": "'Playfair Display', Georgia, serif",
+    "cardTitleUsesSerif": true
+  },
+  "signature": {
+    "enabled": true,
+    "imageUrl": "https://bpublic.vercel.app/Signature/signature-usra.gif",
+    "altName": "Usra",
+    "width": 180,
+    "text": "",
+    "filter": "sepia(3) saturate(1) hue-rotate(82deg) brightness(0.6)"
+  },
+  "defaults": {
+    "generationMode": "ai",
+    "aiFunction": "style",
+    "aiTone": "warm",
+    "provider": "openrouter",
+    "allowProviderFallback": true,
+    "openrouterAutoMode": "smart",
+    "openrouterModels": [
+      "openrouter/auto"
+    ],
+    "geminiModels": [
+      "gemini-2.5-flash"
+    ],
+    "styleMode": "bigovi",
+    "eyebrow": "",
+    "customInstructions": "",
+    "minWordKeep": 80,
+    "style": "Soft blush editorial theme with deep rose headings, Playfair Display and Quicksand typography, flat sharp corners, and muted rose/raspberry/terracotta accents."
+  }
+}

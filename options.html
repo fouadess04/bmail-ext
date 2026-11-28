@@ -24,12 +24,12 @@
           <span class="dot"></span>
           <span id="syncText">All changes auto-saved</span>
         </span>
-        <input id="configFileInput" type="file" accept=".json,application/json" hidden>
-        <button class="btn-secondary" id="uploadConfigBtn" type="button" title="Upload a bmail-config.json file (theme, signature, defaults)">
-          Upload config
+        <input id="configFileInput" type="file" accept=".bmail,.json,application/json" hidden>
+        <button class="btn-secondary" id="uploadConfigBtn" type="button" title="Upload a .bmail config file (theme, signature, defaults)">
+          Upload .bmail
         </button>
-        <button class="btn-secondary" id="exportConfigBtn" type="button" title="Download your current theme, signature, and default config as JSON">
-          Export config
+        <button class="btn-secondary" id="exportConfigBtn" type="button" title="Export your current theme, signature, and defaults as a .bmail file">
+          Export .bmail
         </button>
         <button class="btn-secondary" id="resetRotationBtn" type="button" title="Reset round-robin key and model counters">
           Reset rotation
@@ -43,13 +43,13 @@
     <section class="card welcome-card" id="welcomeCard" hidden>
       <div class="welcome-body">
         <div>
-          <span class="welcome-kicker">First-Time Setup</span>
-          <h2>Configure your Theme, Signature &amp; Defaults</h2>
-          <p>Upload an existing <code>bmail-config.json</code> file to load your email theme, static signature, and default settings immediately—or customize them below and export your config anytime.</p>
+          <span class="welcome-kicker">First-Time Setup Required</span>
+          <h2>Upload your <code>config.bmail</code> to get started</h2>
+          <p>BMail ships with no pre-loaded personal config. Upload a <code>.bmail</code> file (such as <code>bigovi.bmail</code> or <code>fiminine.bmail</code>) to load your theme, signature, and default settings—or configure manually below.</p>
         </div>
         <div class="welcome-actions">
-          <button class="btn-primary-sm" id="welcomeUploadBtn" type="button">Upload config (.json)</button>
-          <button class="btn-secondary" id="welcomeDoneBtn" type="button">Start with defaults</button>
+          <button class="btn-primary-sm" id="welcomeUploadBtn" type="button">Upload .bmail file</button>
+          <button class="btn-secondary" id="welcomeDoneBtn" type="button">Configure manually</button>
         </div>
       </div>
     </section>

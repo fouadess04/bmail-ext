@@ -27,13 +27,14 @@
 
   function getSigConfig(cfg = {}) {
     return {
-      enabled: cfg.signatureEnabled !== false,
+      enabled: Boolean(cfg.signatureEnabled),
       imageUrl: typeof cfg.signatureImageUrl === "string" ? cfg.signatureImageUrl.trim() : DEFAULT_SIGNATURE_URL,
       altName: typeof cfg.signatureAltName === "string" ? cfg.signatureAltName.trim() : DEFAULT_SIGNATURE_ALT,
       width: Number.isFinite(Number(cfg.signatureWidth))
         ? Math.min(420, Math.max(60, Math.round(Number(cfg.signatureWidth))))
         : 180,
-      text: typeof cfg.signatureText === "string" ? cfg.signatureText.trim() : ""
+      text: typeof cfg.signatureText === "string" ? cfg.signatureText.trim() : "",
+      filter: typeof cfg.signatureFilter === "string" ? cfg.signatureFilter.trim() : ""
     };
   }
 
@@ -44,6 +45,7 @@
     border: "#E7E8ED",
     divider: "#ECEDF1",
     ink: "#14161F",
+    headerEyebrowColor: "#9AA0B4",
     body: "#4A4E5C",
     muted: "#9AA0B4",
     desc: "#5B5F70",
@@ -51,7 +53,8 @@
     copy: "#31333F",
     accents: ["#14161F", "#5B4B8A", "#8A5B3D", "#3F6B5E", "#7A6A3A"],
     sansFont: "'Inter', Arial, sans-serif",
-    serifFont: "'Source Serif 4', Georgia, serif"
+    serifFont: "'Source Serif 4', Georgia, serif",
+    cardTitleUsesSerif: false
   };
   let T = { ...DEFAULT_T };
   let SANS = DEFAULT_T.sansFont;
@@ -165,25 +168,27 @@
 
   function buildHeaderInnerHtml(subject, eyebrow) {
     if (!subject) return "";
+    const eyebrowColor = T.headerEyebrowColor || T.muted;
     return (
       (eyebrow
-        ? `<p style="font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${T.muted};margin:0 0 12px 0;font-weight:600;">${esc(eyebrow)}</p>`
+        ? `<p style="font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${eyebrowColor};margin:0 0 12px 0;font-weight:600;">${esc(eyebrow)}</p>`
         : "") +
       `<p style="font-family:${SERIF};font-size:25px;line-height:1.35;color:#FFFFFF;margin:0;font-weight:700;">${esc(subject)}</p>`
     );
   }
 
   function buildSignatureInnerHtml(signoff = "", sigCfg = {}) {
-    const enabled = sigCfg.enabled !== false;
+    const enabled = Boolean(sigCfg.enabled);
     const imgSrc = enabled ? safeImgSrc(sigCfg.imageUrl) : "";
-    const alt = esc(sigCfg.altName || DEFAULT_SIGNATURE_ALT);
+    const alt = esc(sigCfg.altName || "");
     const width = Number(sigCfg.width) || 180;
+    const filterRule = sigCfg.filter ? `filter:${esc(sigCfg.filter)};` : "";
     const extraText = enabled && sigCfg.text ? escBr(sigCfg.text) : "";
 
     let inner = "";
     if (signoff) inner += `${signoff}`;
     if (imgSrc) {
-      inner += `${signoff ? "<br>" : ""}<img src="${imgSrc}" alt="${alt}" width="${width}" style="display:block;margin-top:8px;mix-blend-mode:exclusion;">`;
+      inner += `${signoff ? "<br>" : ""}<img src="${imgSrc}" alt="${alt}" width="${width}" style="display:block;margin-top:8px;mix-blend-mode:exclusion;${filterRule}">`;
     }
     if (extraText) {
       inner += `${inner ? "<br>" : ""}<span style="font-family:${SANS};font-size:12.5px;color:${T.muted};">${extraText}</span>`;
@@ -263,11 +268,14 @@
             cardCount++;
             const idx = String(cardCount).padStart(2, "0") + (it.label ? ` &middot; ${esc(it.label)}` : "");
             const href = safeHref(it.href);
+            const titleStyle = T.cardTitleUsesSerif
+              ? `font-family:${SERIF};font-size:17px;font-weight:700;color:${T.ink};margin:0 0 6px 0;`
+              : `font-size:16px;font-weight:700;color:${T.ink};margin:0 0 6px 0;`;
             body +=
               `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 14px 0;"><tr>` +
               `<td style="font-family:${SANS};border:1px solid ${T.border};border-${side}:3px solid ${acc};padding:20px 20px 22px 20px;background-color:${T.cardBg};">` +
               `<p style="font-size:11px;font-weight:700;letter-spacing:1px;color:${T.muted};margin:0 0 6px 0;text-transform:uppercase;">${idx}</p>` +
-              `<p style="font-size:16px;font-weight:700;color:${T.ink};margin:0 0 6px 0;">${esc(it.title || it.cta || "Resource")}</p>` +
+              `<p style="${titleStyle}">${esc(it.title || it.cta || "Resource")}</p>` +
               (it.desc
                 ? `<p style="font-size:13.5px;line-height:1.6;color:${T.desc};margin:0 0 14px 0;">${inline(it.desc)}</p>`
                 : "") +
@@ -625,9 +633,9 @@
       transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
     }
     .bcr-restyle:hover:not(:disabled) {
-      background: #14161f;
+      background: var(--bcr-ink, #14161f);
       color: #ffffff;
-      border-color: #14161f;
+      border-color: var(--bcr-ink, #14161f);
       box-shadow: 0 4px 12px rgba(20, 22, 31, 0.18);
     }
     .bcr-restyle:active:not(:disabled) {
@@ -635,9 +643,9 @@
     }
     .bcr-restyle:disabled {
       cursor: default;
-      background: #14161f;
+      background: var(--bcr-ink, #14161f);
       color: #ffffff;
-      border-color: #14161f;
+      border-color: var(--bcr-ink, #14161f);
     }
     .bcr-restyle svg {
       width: 16px;
@@ -878,8 +886,8 @@
       transition: all 120ms ease;
     }
     .bcr-pop-chip:hover {
-      background: #14161f;
-      border-color: #14161f;
+      background: var(--bcr-ink, #14161f);
+      border-color: var(--bcr-ink, #14161f);
       color: #ffffff;
     }
     .bcr-pop-row {
@@ -906,7 +914,7 @@
       padding: 0 10px;
       border: 0;
       border-radius: 8px;
-      background: #14161f;
+      background: var(--bcr-ink, #14161f);
       color: #ffffff;
       font: 650 11.5px/1 inherit;
       cursor: pointer;
@@ -1405,8 +1413,20 @@
       const cfg =
         typeof BCRConfig !== "undefined"
           ? await BCRConfig.getConfig()
-          : await api.storage.local.get({ eyebrow: "", minWordKeep: DEFAULT_MIN_WORD_KEEP });
+          : await api.storage.local.get({ setupCompleted: false, eyebrow: "", minWordKeep: DEFAULT_MIN_WORD_KEEP });
+
+      if (!cfg.setupCompleted) {
+        showToast(ui, {
+          variant: "warning",
+          title: "Upload a .bmail config first",
+          items: ["No default config is loaded. Upload your config.bmail (e.g. bigovi.bmail or fiminine.bmail) in Settings."],
+          showSettings: true
+        });
+        return;
+      }
+
       applyThemeFromConfig(cfg);
+      if (ui.mount) ui.mount.style.setProperty("--bcr-ink", T.ink);
       const senderTokens = getSenderTokens(cfg);
       const sigCfg = getSigConfig(cfg);
 
@@ -1753,6 +1773,11 @@
     shadow.append(styleEl, bar, popoverEl, toastEl);
     host.appendChild(mount);
     uiMap.set(body, ui);
+    if (typeof BCRConfig !== "undefined") {
+      BCRConfig.getConfig().then(cfg => {
+        if (cfg?.theme?.ink) mount.style.setProperty("--bcr-ink", cfg.theme.ink);
+      });
+    }
     return ui;
   }
 

@@ -141,9 +141,17 @@ function buildSystemPrompt(config, customNote = "") {
 - ${wantsTranslate ? "Translate the email content into the language explicitly requested by the user's instruction, and set dir=\"rtl\" if translating to Arabic, Hebrew, Persian, or Urdu." : "Keep the draft's original language and text direction (e.g. dir=\"rtl\") if the input uses it."}`;
   }
 
-  if (!isReformulate) return SYSTEM_BIGOVI;
+  const senderLabel = String(config.signatureAltName || "").trim();
+  const baseBigovi = senderLabel
+    ? SYSTEM_BIGOVI.replace("Essaidi Fouad / Bigovi", senderLabel)
+    : SYSTEM_BIGOVI.replace(
+        "- If the closing line includes the sender's own name (Essaidi Fouad / Bigovi, in any form or case), drop that name: a signature image replaces it. Keep any other person's name.",
+        "- Keep the closing line intact."
+      );
 
-  let prompt = SYSTEM_BIGOVI.replace(
+  if (!isReformulate) return baseBigovi;
+
+  let prompt = baseBigovi.replace(
     `Hard rules:\n- Apart from button labels and an added closing phrase, every word of the draft must appear, in the same order and wording. Never add, remove, translate, summarise, shorten or reword anything else. Never invent links, names, titles or descriptions.`,
     `Reformulation rules (TONE: ${toneDesc}):\n- Rewrite and polish the email's phrasing to achieve a ${toneDesc} tone (plus any user custom instructions below).\n- Preserve every fact, name, date, number, and every link (href) from the draft. Never invent new links, names, or fake details.\n- ${
       wantsTranslate

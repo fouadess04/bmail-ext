@@ -51,7 +51,7 @@ function getProviderModels(cfg, prov = cfg.provider) {
 
 async function renderUI(cfg) {
   currentConfig = cfg;
-  const rot = await BCRConfig.getRotationState();
+  BCRConfig.applyUiTheme(cfg);
   const prov = cfg.provider;
   const provLabel = prov === "gemini" ? "Gemini" : "OpenRouter";
   const otherProv = prov === "gemini" ? "openrouter" : "gemini";
@@ -62,8 +62,12 @@ async function renderUI(cfg) {
   // Readiness Pill
   const pill = $("readinessPill");
   pill.classList.remove("is-warn", "is-err");
-  if (cfg.generationMode === "offline") {
-    $("statusLine").textContent = "Offline mode · Local theme (header + signature)";
+  if (!cfg.setupCompleted) {
+    pill.classList.add("is-warn");
+    $("statusLine").textContent = "Setup needed · Upload a .bmail config";
+  } else if (cfg.generationMode === "offline") {
+    const themeLabel = cfg.configName || "Local theme";
+    $("statusLine").textContent = `Offline · ${themeLabel}`;
   } else if (keys.length > 0) {
     const modelTotal = models.length || 1;
     $("statusLine").textContent = `AI Assisted · ${keys.length} key${keys.length > 1 ? "s" : ""} · ${modelTotal} model${modelTotal > 1 ? "s" : ""}`;
@@ -75,8 +79,9 @@ async function renderUI(cfg) {
     $("statusLine").textContent = "Offline theme ready · Add API key for AI";
   }
 
-  // First-time onboarding strip
+  // First-time onboarding strip (gate generation until a .bmail config is uploaded/set)
   $("onboardStrip").hidden = Boolean(cfg.setupCompleted);
+  $("generate").disabled = !cfg.setupCompleted;
 
   // Sync Custom Instructions & Tone Chips without interrupting typing
   if (document.activeElement !== $("instructions")) {
@@ -353,10 +358,6 @@ for (const tab of document.querySelectorAll(".tab")) {
 $("openOptions").addEventListener("click", () => api.runtime.openOptionsPage());
 
 $("popupSetupBtn").addEventListener("click", () => api.runtime.openOptionsPage());
-$("popupDismissOnboard").addEventListener("click", async () => {
-  const updated = await BCRConfig.updateConfig({ setupCompleted: true });
-  await renderUI(updated);
-});
 $("popupUploadBtn").addEventListener("click", () => {
   $("popupConfigFile").value = "";
   $("popupConfigFile").click();
@@ -369,9 +370,9 @@ $("popupConfigFile").addEventListener("change", async e => {
     const updated = await BCRConfig.importConfigPayload(text);
     flashSaved();
     await renderUI(updated);
-    showBanner("genBanner", `Imported "${file.name}" — Theme, Signature & Defaults applied.`, "ok");
+    showBanner("genBanner", `Loaded "${updated.configName || file.name}" — Theme & Signature active.`, "ok");
   } catch (err) {
-    showBanner("genBanner", `Invalid config JSON: ${err.message}`, "err");
+    showBanner("genBanner", `Invalid .bmail config: ${err.message}`, "err");
   }
 });
 

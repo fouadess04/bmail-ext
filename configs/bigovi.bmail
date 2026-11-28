@@ -1,0 +1,54 @@
+{
+  "schema": "bmail-config-v1",
+  "name": "Bigovi — Original Dark",
+  "theme": {
+    "bgPage": "#F4F5F7",
+    "bgContainer": "#FFFFFF",
+    "border": "#E7E8ED",
+    "divider": "#ECEDF1",
+    "ink": "#14161F",
+    "headerEyebrowColor": "#9AA0B4",
+    "body": "#4A4E5C",
+    "muted": "#9AA0B4",
+    "desc": "#5B5F70",
+    "cardBg": "#FAFAFB",
+    "copy": "#31333F",
+    "accents": [
+      "#14161F",
+      "#5B4B8A",
+      "#8A5B3D",
+      "#3F6B5E",
+      "#7A6A3A"
+    ],
+    "sansFont": "'Inter', Arial, sans-serif",
+    "serifFont": "'Source Serif 4', Georgia, serif",
+    "cardTitleUsesSerif": false
+  },
+  "signature": {
+    "enabled": true,
+    "imageUrl": "https://bpublic.vercel.app/Signature/signature-black-bg.gif",
+    "altName": "Essaidi Fouad",
+    "width": 180,
+    "text": "",
+    "filter": ""
+  },
+  "defaults": {
+    "generationMode": "ai",
+    "aiFunction": "style",
+    "aiTone": "professional",
+    "provider": "openrouter",
+    "allowProviderFallback": true,
+    "openrouterAutoMode": "smart",
+    "openrouterModels": [
+      "openrouter/auto"
+    ],
+    "geminiModels": [
+      "gemini-2.5-flash"
+    ],
+    "styleMode": "bigovi",
+    "eyebrow": "",
+    "customInstructions": "",
+    "minWordKeep": 80,
+    "style": "Clean, modern, readable. Light background, dark text, one accent colour for links and headings, generous spacing."
+  }
+}

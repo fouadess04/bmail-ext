@@ -39,14 +39,13 @@
     <section class="panel active" id="generation">
       <div class="onboard-strip" id="onboardStrip" hidden>
         <div class="onboard-text">
-          <strong>First-time setup</strong>
-          <span>Upload a config JSON or set theme &amp; signature.</span>
+          <strong>No .bmail config loaded</strong>
+          <span>Upload a <code>.bmail</code> file to activate theme &amp; signature.</span>
         </div>
         <div class="onboard-actions">
-          <input id="popupConfigFile" type="file" accept=".json,application/json" hidden>
-          <button class="secondary-button btn-xs" id="popupUploadBtn" type="button">Upload JSON</button>
+          <input id="popupConfigFile" type="file" accept=".bmail,.json,application/json" hidden>
+          <button class="secondary-button btn-xs" id="popupUploadBtn" type="button">Upload .bmail</button>
           <button class="secondary-button btn-xs" id="popupSetupBtn" type="button">Setup</button>
-          <button class="mini-btn" id="popupDismissOnboard" type="button" title="Dismiss" aria-label="Dismiss">×</button>
         </div>
       </div>
 
