@@ -75,6 +75,9 @@ async function renderUI(cfg) {
     $("statusLine").textContent = "Offline theme ready · Add API key for AI";
   }
 
+  // First-time onboarding strip
+  $("onboardStrip").hidden = Boolean(cfg.setupCompleted);
+
   // Sync Custom Instructions & Tone Chips without interrupting typing
   if (document.activeElement !== $("instructions")) {
     $("instructions").value = cfg.customInstructions || "";
@@ -348,6 +351,29 @@ for (const tab of document.querySelectorAll(".tab")) {
 }
 
 $("openOptions").addEventListener("click", () => api.runtime.openOptionsPage());
+
+$("popupSetupBtn").addEventListener("click", () => api.runtime.openOptionsPage());
+$("popupDismissOnboard").addEventListener("click", async () => {
+  const updated = await BCRConfig.updateConfig({ setupCompleted: true });
+  await renderUI(updated);
+});
+$("popupUploadBtn").addEventListener("click", () => {
+  $("popupConfigFile").value = "";
+  $("popupConfigFile").click();
+});
+$("popupConfigFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const updated = await BCRConfig.importConfigPayload(text);
+    flashSaved();
+    await renderUI(updated);
+    showBanner("genBanner", `Imported "${file.name}" — Theme, Signature & Defaults applied.`, "ok");
+  } catch (err) {
+    showBanner("genBanner", `Invalid config JSON: ${err.message}`, "err");
+  }
+});
 
 document.querySelectorAll("[data-gen-mode]").forEach(btn => {
   btn.addEventListener("click", async () => {

@@ -762,3 +762,20 @@ api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
   return false;
 });
+
+if (api?.runtime?.onInstalled) {
+  api.runtime.onInstalled.addListener(async details => {
+    if (details?.reason !== "install") return;
+    try {
+      const cfg = await BCRConfig.getConfig();
+      if (!cfg.setupCompleted) {
+        const url = api.runtime.getURL("options.html?welcome=1");
+        if (api.tabs?.create) {
+          await api.tabs.create({ url });
+        } else {
+          api.runtime.openOptionsPage();
+        }
+      }
+    } catch {}
+  });
+}

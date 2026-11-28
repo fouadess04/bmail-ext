@@ -37,8 +37,8 @@
     };
   }
 
-  // ---------- design tokens (fixed) ----------
-  const T = {
+  // ---------- design tokens (config-driven with Bigovi defaults) ----------
+  const DEFAULT_T = {
     bgPage: "#F4F5F7",
     bgContainer: "#FFFFFF",
     border: "#E7E8ED",
@@ -49,10 +49,23 @@
     desc: "#5B5F70",
     cardBg: "#FAFAFB",
     copy: "#31333F",
-    accents: ["#14161F", "#5B4B8A", "#8A5B3D", "#3F6B5E", "#7A6A3A"]
+    accents: ["#14161F", "#5B4B8A", "#8A5B3D", "#3F6B5E", "#7A6A3A"],
+    sansFont: "'Inter', Arial, sans-serif",
+    serifFont: "'Source Serif 4', Georgia, serif"
   };
-  const SANS = "'Inter', Arial, sans-serif";
-  const SERIF = "'Source Serif 4', Georgia, serif";
+  let T = { ...DEFAULT_T };
+  let SANS = DEFAULT_T.sansFont;
+  let SERIF = DEFAULT_T.serifFont;
+
+  function applyThemeFromConfig(cfg) {
+    const next =
+      typeof BCRConfig !== "undefined" && typeof BCRConfig.normalizeTheme === "function"
+        ? BCRConfig.normalizeTheme(cfg?.theme)
+        : DEFAULT_T;
+    T = next;
+    SANS = next.sansFont || DEFAULT_T.sansFont;
+    SERIF = next.serifFont || DEFAULT_T.serifFont;
+  }
 
   // ---------- sanitizer (allowlist, no external library) ----------
   const FULL_TAGS = new Set([
@@ -1097,7 +1110,9 @@
       if (!td) continue;
       const st = (td.getAttribute("style") || "").toLowerCase();
       const isDarkHeader =
-        i === 0 && /background-color\s*:\s*(#14161f|rgb\(20,\s*22,\s*31\))/.test(st);
+        i === 0 &&
+        (/background-color\s*:\s*(#14161f|rgb\(20,\s*22,\s*31\))/.test(st) ||
+          /padding\s*:\s*38px\s+36px\s+32px/.test(st));
       const isLastSig =
         i === rows.length - 1 &&
         rows.length >= 2 &&
@@ -1134,6 +1149,7 @@
   }
 
   function syncStaticZones(body, host, cfg, signoffOverride) {
+    applyThemeFromConfig(cfg);
     const { shell, headerTd, signatureTd } = findZones(body);
     if (!shell) return false;
     const subject = (host.querySelector(SUBJECT_SEL)?.value || "").trim();
@@ -1145,6 +1161,7 @@
     const newHeaderInner = buildHeaderInnerHtml(subject, eyebrow);
     if (headerTd) {
       if (newHeaderInner) {
+        headerTd.setAttribute("style", `background-color:${T.ink};padding:38px 36px 32px 36px;`);
         headerTd.replaceChildren(...sanitize(newHeaderInner).childNodes);
       } else {
         headerTd.closest("tr")?.remove();
@@ -1194,6 +1211,7 @@
         typeof BCRConfig !== "undefined"
           ? await BCRConfig.getConfig()
           : await api.storage.local.get({ eyebrow: "", minWordKeep: DEFAULT_MIN_WORD_KEEP });
+      applyThemeFromConfig(cfg);
       const senderTokens = getSenderTokens(cfg);
 
       // Extract current editable content from Content Zone (respecting user's manual edits)
@@ -1388,6 +1406,7 @@
         typeof BCRConfig !== "undefined"
           ? await BCRConfig.getConfig()
           : await api.storage.local.get({ eyebrow: "", minWordKeep: DEFAULT_MIN_WORD_KEEP });
+      applyThemeFromConfig(cfg);
       const senderTokens = getSenderTokens(cfg);
       const sigCfg = getSigConfig(cfg);
 

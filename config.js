@@ -11,7 +11,24 @@
   const DEFAULT_STYLE =
     "Clean, modern, readable. Light background, dark text, one accent colour for links and headings, generous spacing.";
 
+  const DEFAULT_THEME = Object.freeze({
+    bgPage: "#F4F5F7",
+    bgContainer: "#FFFFFF",
+    border: "#E7E8ED",
+    divider: "#ECEDF1",
+    ink: "#14161F",
+    body: "#4A4E5C",
+    muted: "#9AA0B4",
+    desc: "#5B5F70",
+    cardBg: "#FAFAFB",
+    copy: "#31333F",
+    accents: Object.freeze(["#14161F", "#5B4B8A", "#8A5B3D", "#3F6B5E", "#7A6A3A"]),
+    sansFont: "'Inter', Arial, sans-serif",
+    serifFont: "'Source Serif 4', Georgia, serif"
+  });
+
   const DEFAULTS = Object.freeze({
+    setupCompleted: false,
     generationMode: "ai", // "ai" | "offline"
     aiFunction: "style", // "style" | "reformulate"
     aiTone: "professional", // "professional" | "warm" | "concise" | "executive" | "friendly"
@@ -25,6 +42,7 @@
     geminiModels: [DEFAULT_GEMINI_MODEL],
     styleMode: "bigovi", // "bigovi" | "custom"
     eyebrow: "",
+    theme: DEFAULT_THEME,
     signatureEnabled: true,
     signatureImageUrl: DEFAULT_SIGNATURE_URL,
     signatureAltName: DEFAULT_SIGNATURE_ALT,
@@ -81,7 +99,42 @@
     return Math.min(100, Math.max(50, Math.round(num)));
   }
 
+  function safeHex(val, fallback) {
+    const s = String(val || "").trim();
+    return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(s) ? s.toUpperCase() : fallback;
+  }
+
+  function safeFontStack(val, fallback) {
+    const s = String(val || "").trim();
+    if (!s || /[;{}<>]|url\s*\(|javascript:/i.test(s)) return fallback;
+    return s;
+  }
+
+  function normalizeTheme(rawTheme = {}) {
+    const t = rawTheme && typeof rawTheme === "object" ? rawTheme : {};
+    const rawAccents = Array.isArray(t.accents) ? t.accents : [];
+    const cleanAccents = rawAccents
+      .map(c => safeHex(c, ""))
+      .filter(Boolean);
+    return {
+      bgPage: safeHex(t.bgPage, DEFAULT_THEME.bgPage),
+      bgContainer: safeHex(t.bgContainer, DEFAULT_THEME.bgContainer),
+      border: safeHex(t.border, DEFAULT_THEME.border),
+      divider: safeHex(t.divider, DEFAULT_THEME.divider),
+      ink: safeHex(t.ink, DEFAULT_THEME.ink),
+      body: safeHex(t.body, DEFAULT_THEME.body),
+      muted: safeHex(t.muted, DEFAULT_THEME.muted),
+      desc: safeHex(t.desc, DEFAULT_THEME.desc),
+      cardBg: safeHex(t.cardBg, DEFAULT_THEME.cardBg),
+      copy: safeHex(t.copy, DEFAULT_THEME.copy),
+      accents: cleanAccents.length ? cleanAccents : [...DEFAULT_THEME.accents],
+      sansFont: safeFontStack(t.sansFont, DEFAULT_THEME.sansFont),
+      serifFont: safeFontStack(t.serifFont, DEFAULT_THEME.serifFont)
+    };
+  }
+
   function normalizeConfig(raw = {}) {
+    const setupCompleted = Boolean(raw.setupCompleted);
     const generationMode = raw.generationMode === "offline" ? "offline" : "ai";
     const aiFunction = raw.aiFunction === "reformulate" ? "reformulate" : "style";
     const validTones = new Set(["professional", "warm", "concise", "executive", "friendly"]);
@@ -119,6 +172,7 @@
 
     const styleMode = raw.styleMode === "custom" ? "custom" : "bigovi";
     const eyebrow = typeof raw.eyebrow === "string" ? raw.eyebrow.trim() : "";
+    const theme = normalizeTheme(raw.theme);
     const signatureEnabled = raw.signatureEnabled !== false;
     const signatureImageUrl =
       typeof raw.signatureImageUrl === "string" ? raw.signatureImageUrl.trim() : DEFAULT_SIGNATURE_URL;
@@ -135,6 +189,7 @@
     const openrouterAutoResolved = Boolean(raw.openrouterAutoResolved);
 
     return {
+      setupCompleted,
       generationMode,
       aiFunction,
       aiTone,
@@ -148,6 +203,7 @@
       geminiModels,
       styleMode,
       eyebrow,
+      theme,
       signatureEnabled,
       signatureImageUrl,
       signatureAltName,
@@ -638,6 +694,114 @@
     return "";
   }
 
+  function exportConfigPayload(cfg, { includeKeys = false } = {}) {
+    const c = normalizeConfig(cfg);
+    const payload = {
+      schema: "bmail-config-v1",
+      exportedAt: new Date().toISOString(),
+      theme: c.theme,
+      signature: {
+        enabled: c.signatureEnabled,
+        imageUrl: c.signatureImageUrl,
+        altName: c.signatureAltName,
+        width: c.signatureWidth,
+        text: c.signatureText
+      },
+      defaults: {
+        generationMode: c.generationMode,
+        aiFunction: c.aiFunction,
+        aiTone: c.aiTone,
+        provider: c.provider,
+        allowProviderFallback: c.allowProviderFallback,
+        openrouterAutoMode: c.openrouterAutoMode,
+        openrouterModels: c.openrouterModels,
+        geminiModels: c.geminiModels,
+        styleMode: c.styleMode,
+        eyebrow: c.eyebrow,
+        customInstructions: c.customInstructions,
+        minWordKeep: c.minWordKeep,
+        style: c.style
+      }
+    };
+    if (includeKeys) {
+      payload.keys = {
+        openrouterKeys: c.openrouterKeys,
+        geminiKeys: c.geminiKeys
+      };
+    }
+    return payload;
+  }
+
+  async function importConfigPayload(input) {
+    const parsed = typeof input === "string" ? JSON.parse(input) : input;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Invalid config JSON: expected an object.");
+    }
+
+    const d = parsed.defaults && typeof parsed.defaults === "object" ? parsed.defaults : parsed;
+    const sig = parsed.signature && typeof parsed.signature === "object" ? parsed.signature : parsed;
+    const k = parsed.keys && typeof parsed.keys === "object" ? parsed.keys : parsed;
+
+    const patch = { setupCompleted: true };
+
+    if (parsed.theme && typeof parsed.theme === "object") {
+      patch.theme = normalizeTheme(parsed.theme);
+    }
+
+    if ("enabled" in sig || "signatureEnabled" in sig) {
+      patch.signatureEnabled = sig.enabled ?? sig.signatureEnabled;
+    }
+    if ("imageUrl" in sig || "signatureImageUrl" in sig) {
+      patch.signatureImageUrl = sig.imageUrl ?? sig.signatureImageUrl;
+    }
+    if ("altName" in sig || "signatureAltName" in sig) {
+      patch.signatureAltName = sig.altName ?? sig.signatureAltName;
+    }
+    if ("width" in sig || "signatureWidth" in sig) {
+      patch.signatureWidth = sig.width ?? sig.signatureWidth;
+    }
+    if ("text" in sig || "signatureText" in sig) {
+      patch.signatureText = sig.text ?? sig.signatureText;
+    }
+
+    const defaultFields = [
+      "generationMode",
+      "aiFunction",
+      "aiTone",
+      "provider",
+      "allowProviderFallback",
+      "openrouterAutoMode",
+      "openrouterModels",
+      "geminiModels",
+      "styleMode",
+      "eyebrow",
+      "customInstructions",
+      "minWordKeep",
+      "style"
+    ];
+    for (const f of defaultFields) {
+      if (d[f] !== undefined) patch[f] = d[f];
+    }
+
+    // Only overwrite API keys if explicitly provided & non-empty in uploaded config
+    if (Array.isArray(k.openrouterKeys) && k.openrouterKeys.length) {
+      patch.openrouterKeys = k.openrouterKeys;
+    } else if (typeof k.openrouterKey === "string" && k.openrouterKey.trim()) {
+      patch.openrouterKeys = [k.openrouterKey.trim()];
+    }
+    if (Array.isArray(k.geminiKeys) && k.geminiKeys.length) {
+      patch.geminiKeys = k.geminiKeys;
+    } else if (typeof k.geminiKey === "string" && k.geminiKey.trim()) {
+      patch.geminiKeys = [k.geminiKey.trim()];
+    }
+
+    if (Array.isArray(patch.openrouterModels) && patch.openrouterModels.length) {
+      patch.openrouterAutoResolved = true;
+    }
+
+    return updateConfig(patch);
+  }
+
   function getSenderTokens(cfg) {
     const tokens = new Set(["bigovi", "aka"]);
     const alt = String(cfg?.signatureAltName || DEFAULT_SIGNATURE_ALT).toLowerCase();
@@ -656,11 +820,15 @@
     DEFAULT_SIGNATURE_URL,
     DEFAULT_SIGNATURE_ALT,
     DEFAULT_SIGNATURE_WIDTH,
+    DEFAULT_THEME,
     DEFAULT_STYLE,
     ROTATION_DEFAULTS,
     parseListInput,
     clampWordKeep,
+    normalizeTheme,
     normalizeConfig,
+    exportConfigPayload,
+    importConfigPayload,
     getRawConfig,
     getConfig,
     updateConfig,

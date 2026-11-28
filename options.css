@@ -664,3 +664,138 @@ button {
 .about-link {
   text-decoration: none;
 }
+
+/* First-Time Setup Welcome Card & Config IO */
+.top-io-msg {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+.welcome-card {
+  background: linear-gradient(135deg, #14161f 0%, #232738 100%);
+  color: #ffffff;
+  border-color: #14161f;
+}
+
+.welcome-card[hidden] {
+  display: none !important;
+}
+
+.welcome-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.welcome-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a5b4fc;
+  margin-bottom: 4px;
+}
+
+.welcome-card h2 {
+  color: #ffffff;
+  font-size: 17px;
+}
+
+.welcome-card p {
+  margin: 5px 0 0;
+  font-size: 12.8px;
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 620px;
+}
+
+.welcome-card code {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.welcome-actions .btn-primary-sm {
+  background: #ffffff;
+  color: #14161f;
+}
+
+.welcome-actions .btn-primary-sm:hover {
+  background: #f0f2f7;
+}
+
+.welcome-actions .btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.welcome-actions .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Theme Swatch Editor */
+.theme-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 860px) {
+  .theme-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.swatch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafbfc;
+  cursor: pointer;
+}
+
+.swatch-field span {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--body);
+}
+
+.swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.swatch-row input[type="color"] {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.swatch-row code {
+  font-size: 11px;
+  padding: 1px 4px;
+}

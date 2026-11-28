@@ -24,11 +24,35 @@
           <span class="dot"></span>
           <span id="syncText">All changes auto-saved</span>
         </span>
+        <input id="configFileInput" type="file" accept=".json,application/json" hidden>
+        <button class="btn-secondary" id="uploadConfigBtn" type="button" title="Upload a bmail-config.json file (theme, signature, defaults)">
+          Upload config
+        </button>
+        <button class="btn-secondary" id="exportConfigBtn" type="button" title="Download your current theme, signature, and default config as JSON">
+          Export config
+        </button>
         <button class="btn-secondary" id="resetRotationBtn" type="button" title="Reset round-robin key and model counters">
           Reset rotation
         </button>
       </div>
     </header>
+
+    <div class="inline-msg top-io-msg" id="configIoMsg" hidden></div>
+
+    <!-- First-Time Onboarding Banner -->
+    <section class="card welcome-card" id="welcomeCard" hidden>
+      <div class="welcome-body">
+        <div>
+          <span class="welcome-kicker">First-Time Setup</span>
+          <h2>Configure your Theme, Signature &amp; Defaults</h2>
+          <p>Upload an existing <code>bmail-config.json</code> file to load your email theme, static signature, and default settings immediately—or customize them below and export your config anytime.</p>
+        </div>
+        <div class="welcome-actions">
+          <button class="btn-primary-sm" id="welcomeUploadBtn" type="button">Upload config (.json)</button>
+          <button class="btn-secondary" id="welcomeDoneBtn" type="button">Start with defaults</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Routing & Failover Overview -->
     <section class="card routing-card">
@@ -283,6 +307,64 @@
             </div>
             <textarea id="stylePrompt" rows="4" placeholder="Clean, modern, readable. Light background, dark text…"></textarea>
           </div>
+        </div>
+      </div>
+
+      <!-- Theme Palette Section -->
+      <div class="section-block">
+        <div class="label-row">
+          <label>Email Theme Colors (included in JSON export/upload)</label>
+          <div class="theme-actions">
+            <label class="toggle-inline-opt" title="Include your saved API keys when clicking Export config">
+              <input type="checkbox" id="exportIncludeKeys">
+              <span>Include keys on export</span>
+            </label>
+            <button class="icon-sm" id="resetThemeBtn" type="button">Reset theme</button>
+          </div>
+        </div>
+        <div class="theme-grid">
+          <label class="swatch-field">
+            <span>Header / Ink</span>
+            <div class="swatch-row">
+              <input type="color" id="themeInk" value="#14161F">
+              <code id="themeInkHex">#14161F</code>
+            </div>
+          </label>
+          <label class="swatch-field">
+            <span>Page background</span>
+            <div class="swatch-row">
+              <input type="color" id="themeBgPage" value="#F4F5F7">
+              <code id="themeBgPageHex">#F4F5F7</code>
+            </div>
+          </label>
+          <label class="swatch-field">
+            <span>Card background</span>
+            <div class="swatch-row">
+              <input type="color" id="themeBgContainer" value="#FFFFFF">
+              <code id="themeBgContainerHex">#FFFFFF</code>
+            </div>
+          </label>
+          <label class="swatch-field">
+            <span>Body text</span>
+            <div class="swatch-row">
+              <input type="color" id="themeBody" value="#4A4E5C">
+              <code id="themeBodyHex">#4A4E5C</code>
+            </div>
+          </label>
+          <label class="swatch-field">
+            <span>Border</span>
+            <div class="swatch-row">
+              <input type="color" id="themeBorder" value="#E7E8ED">
+              <code id="themeBorderHex">#E7E8ED</code>
+            </div>
+          </label>
+          <label class="swatch-field">
+            <span>Card accent</span>
+            <div class="swatch-row">
+              <input type="color" id="themeAccent" value="#5B4B8A">
+              <code id="themeAccentHex">#5B4B8A</code>
+            </div>
+          </label>
         </div>
       </div>
 
