@@ -30,7 +30,7 @@
     "altName": "Essaidi Fouad",
     "width": 180,
     "text": "",
-    "filter": ""
+    "filter": "brightness(0.85) sepia(1) saturate(0.5) hue-rotate(308deg) brightness(0.94)"
   },
   "defaults": {
     "generationMode": "ai",

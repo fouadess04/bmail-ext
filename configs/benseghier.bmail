@@ -30,7 +30,7 @@
     "altName": "Benseghier",
     "width": 180,
     "text": "",
-    "filter": ""
+    "filter": "brightness(0.7) sepia(1) saturate(0.7) hue-rotate(0deg) brightness(1.03)"
   },
   "defaults": {
     "generationMode": "ai",

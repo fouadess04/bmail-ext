@@ -30,7 +30,7 @@
     "altName": "Usra",
     "width": 180,
     "text": "",
-    "filter": "sepia(3) saturate(1) hue-rotate(82deg) brightness(0.6)"
+    "filter": "brightness(0.7) sepia(1) saturate(1.2) hue-rotate(107deg) brightness(0.88)"
   },
   "defaults": {
     "generationMode": "ai",
