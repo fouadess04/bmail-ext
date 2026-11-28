@@ -357,16 +357,20 @@
     return lines.join("\n");
   }
 
+  function parseHtmlBody(html) {
+    return new DOMParser().parseFromString(String(html || ""), "text/html").body;
+  }
+
+  function setParsedHtml(el, html) {
+    el.replaceChildren(...parseHtmlBody(html).childNodes);
+  }
+
   function buildLocalBlocks(draftRoot, senderTokens) {
     const blocks = [];
-    const doc = draftRoot.ownerDocument;
-    const rawHtml = sanitize(draftRoot.innerHTML, MIN_TAGS, MIN_ATTRS).innerHTML;
-    const container = doc.createElement("div");
-    container.innerHTML = rawHtml;
+    const container = sanitize(draftRoot.innerHTML, MIN_TAGS, MIN_ATTRS);
 
     const pushParagraphHtml = htmlStr => {
-      const probe = doc.createElement("div");
-      probe.innerHTML = htmlStr;
+      const probe = parseHtmlBody(htmlStr);
       const plain = textOf(probe).trim();
       if (!plain && !probe.querySelector("a[href]")) return;
 
@@ -426,8 +430,7 @@
     }
 
     if (blocks.length > 0 && blocks[0].type === "paragraph") {
-      const probe = doc.createElement("div");
-      probe.innerHTML = blocks[0].html;
+      const probe = parseHtmlBody(blocks[0].html);
       const firstPlain = textOf(probe).trim();
       if (!probe.querySelector("a") && isGreetingLine(firstPlain)) {
         blocks[0] = { type: "greeting", text: firstPlain };
@@ -435,8 +438,7 @@
     }
 
     if (blocks.length > 1 && blocks[blocks.length - 1].type === "paragraph") {
-      const probe = doc.createElement("div");
-      probe.innerHTML = blocks[blocks.length - 1].html;
+      const probe = parseHtmlBody(blocks[blocks.length - 1].html);
       const lastPlain = textOf(probe).trim();
       if (!probe.querySelector("a") && isSignoffLine(lastPlain)) {
         const cleaned = stripSenderNameFromSignoff(lastPlain, senderTokens);
@@ -1143,7 +1145,7 @@
     const newHeaderInner = buildHeaderInnerHtml(subject, eyebrow);
     if (headerTd) {
       if (newHeaderInner) {
-        headerTd.innerHTML = sanitize(newHeaderInner).innerHTML;
+        headerTd.replaceChildren(...sanitize(newHeaderInner).childNodes);
       } else {
         headerTd.closest("tr")?.remove();
       }
@@ -1153,7 +1155,7 @@
       const td = document.createElement("td");
       td.setAttribute("data-bcr-zone", "header");
       td.setAttribute("style", `background-color:${T.ink};padding:38px 36px 32px 36px;`);
-      td.innerHTML = sanitize(newHeaderInner).innerHTML;
+      td.replaceChildren(...sanitize(newHeaderInner).childNodes);
       tr.appendChild(td);
       tbody.prepend(tr);
     }
@@ -1169,7 +1171,11 @@
         existingSignoff = signoffOverride;
       }
       const newSigInner = buildSignatureInnerHtml(existingSignoff, sigCfg);
-      signatureTd.innerHTML = newSigInner ? sanitize(newSigInner).innerHTML : "";
+      if (newSigInner) {
+        signatureTd.replaceChildren(...sanitize(newSigInner).childNodes);
+      } else {
+        signatureTd.replaceChildren();
+      }
     }
     return true;
   }
@@ -1191,8 +1197,7 @@
       const senderTokens = getSenderTokens(cfg);
 
       // Extract current editable content from Content Zone (respecting user's manual edits)
-      const currentClone = document.createElement("div");
-      currentClone.innerHTML = zones.contentTd.innerHTML;
+      const currentClone = zones.contentTd.cloneNode(true);
       currentClone.querySelectorAll("hr").forEach(hr => hr.remove());
       linkify(currentClone);
 
@@ -1607,7 +1612,7 @@
     undoBtn.type = "button";
     undoBtn.className = "bcr-undo";
     undoBtn.hidden = true;
-    undoBtn.innerHTML = `${UNDO_SVG}<span>Undo</span>`;
+    setParsedHtml(undoBtn, `${UNDO_SVG}<span>Undo</span>`);
     undoBtn.addEventListener("mousedown", e => e.preventDefault());
 
     const hasExistingShell = Boolean(findZones(body).shell);
@@ -1617,7 +1622,7 @@
     refineBtn.className = "bcr-refine";
     refineBtn.hidden = !hasExistingShell;
     refineBtn.title = "Refine content only (keeps static header & signature)";
-    refineBtn.innerHTML = `${REFINE_SVG}${SPINNER_SVG}<span>Refine ▾</span>`;
+    setParsedHtml(refineBtn, `${REFINE_SVG}${SPINNER_SVG}<span>Refine ▾</span>`);
     refineBtn.addEventListener("mousedown", e => e.preventDefault());
 
     const restyleBtn = document.createElement("button");
@@ -1626,14 +1631,14 @@
     restyleBtn.hidden = hasExistingShell;
     restyleBtn.title = "Generate BMail";
     restyleBtn.setAttribute("aria-label", "Generate BMail");
-    restyleBtn.innerHTML = `${SPARKLE_SVG}${SPINNER_SVG}`;
+    setParsedHtml(restyleBtn, `${SPARKLE_SVG}${SPINNER_SVG}`);
     restyleBtn.addEventListener("mousedown", e => e.preventDefault());
 
     // Floating Tone & Regenerate Popover
     const popoverEl = document.createElement("div");
     popoverEl.className = "bcr-popover";
     popoverEl.hidden = true;
-    popoverEl.innerHTML = `
+    setParsedHtml(popoverEl, `
       <div class="bcr-pop-title">
         <span>Regenerate Content Only</span>
         <span>AI Context</span>
@@ -1653,7 +1658,7 @@
         <button class="bcr-pop-link" type="button" data-action="quick-regen">↻ Quick regenerate</button>
         <button class="bcr-pop-link" type="button" data-action="sync-static">Sync header &amp; sig</button>
       </div>
-    `;
+    `);
 
     const toastEl = document.createElement("div");
     toastEl.className = "bcr-toast";
