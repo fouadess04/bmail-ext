@@ -72,9 +72,20 @@ jobs:
       - name: Compile unsigned BMail.app
         run: |
           VERSION="${{ needs.package-web.outputs.version }}"
+          PROJ="./safari-xcode/BMail/BMail.xcodeproj"
+          SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c '
+          import json, sys
+          schemes = json.load(sys.stdin).get("project", {}).get("schemes", [])
+          for preferred in ("BMail (macOS)", "BMail"):
+              if preferred in schemes:
+                  print(preferred)
+                  sys.exit(0)
+          print(schemes[0] if schemes else "BMail")
+          ')
+          echo "Building Xcode scheme: $SCHEME"
           xcodebuild \
-            -project "./safari-xcode/BMail/BMail.xcodeproj" \
-            -scheme "BMail (macOS)" \
+            -project "$PROJ" \
+            -scheme "$SCHEME" \
             -configuration Release \
             -derivedDataPath ./safari-derived \
             CODE_SIGN_IDENTITY="" \
