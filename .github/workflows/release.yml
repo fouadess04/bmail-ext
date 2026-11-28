@@ -63,7 +63,7 @@ jobs:
           xcrun safari-web-extension-converter ./safari-src \
             --project-location ./safari-xcode \
             --app-name "BMail" \
-            --bundle-identifier "io.github.fouadess04.bmail" \
+            --bundle-identifier "io.github.fouadess04.BMail" \
             --macos-only \
             --no-open \
             --no-prompt \
