@@ -1,0 +1,20 @@
+# Build & release artifacts
+dist/
+safari-src/
+safari-xcode/
+*.zip
+*.xpi
+*.crx
+*.pem
+
+# Dependencies & tooling
+node_modules/
+.env
+.env.*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

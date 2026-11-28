@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BMail — Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="icons/bm_mark_white.svg" alt="BMail">
+        </div>
+        <div>
+          <h1>BMail</h1>
+          <p class="subtitle">BigoviMail — Offline theme formatting, multi-key &amp; model rotation, and AI tone refinement</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="sync-pill" id="syncPill">
+          <span class="dot"></span>
+          <span id="syncText">All changes auto-saved</span>
+        </span>
+        <button class="btn-secondary" id="resetRotationBtn" type="button" title="Reset round-robin key and model counters">
+          Reset rotation
+        </button>
+      </div>
+    </header>
+
+    <!-- Routing & Failover Overview -->
+    <section class="card routing-card">
+      <div class="routing-left">
+        <h2>Routing &amp; Rotation</h2>
+        <p>Keys and models rotate round-robin on each email generation. If an API key, model, or parameter fails or isn't set, the extension automatically rotates or falls back and displays an amber warning toast with Undo.</p>
+      </div>
+      <div class="routing-controls">
+        <div class="control-block">
+          <label for="generationModeSelect">Default mode</label>
+          <select id="generationModeSelect">
+            <option value="ai">AI (Online with automatic offline fallback)</option>
+            <option value="offline">Offline (Local theme only — header + signature)</option>
+          </select>
+        </div>
+        <div class="control-block" id="optAiFunctionBlock">
+          <label for="aiFunctionSelect">AI function</label>
+          <select id="aiFunctionSelect">
+            <option value="style">Remake style only (keep exact original wording)</option>
+            <option value="reformulate">Reformulate with a tone (rewrite &amp; polish wording)</option>
+          </select>
+        </div>
+        <div class="control-block" id="optAiToneBlock" hidden>
+          <label for="aiToneSelect">Reformulation tone</label>
+          <select id="aiToneSelect">
+            <option value="professional">Professional &amp; formal</option>
+            <option value="warm">Warm &amp; approachable</option>
+            <option value="concise">Concise &amp; direct</option>
+            <option value="executive">Executive &amp; crisp</option>
+            <option value="friendly">Friendly &amp; polite</option>
+          </select>
+        </div>
+        <div class="control-block">
+          <label for="providerSelect">Primary provider</label>
+          <select id="providerSelect">
+            <option value="openrouter">OpenRouter</option>
+            <option value="gemini">Gemini (Google AI)</option>
+          </select>
+        </div>
+        <label class="switch-card" for="allowProviderFallback">
+          <input type="checkbox" id="allowProviderFallback" checked>
+          <div>
+            <strong>Cross-provider auto-failover</strong>
+            <span>Switch to backup provider if primary fails or has no key</span>
+          </div>
+        </label>
+      </div>
+      <div class="rotation-status-bar" id="rotationStatusBar">
+        <span id="rotationCursorInfo">Loading rotation cursors…</span>
+        <span id="lastRunInfo"></span>
+      </div>
+    </section>
+
+    <!-- Provider Studio Grid -->
+    <div class="grid-two">
+      <!-- OPENROUTER CARD -->
+      <section class="card provider-card" id="orCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title-row">
+              <h2>OpenRouter</h2>
+              <span class="badge" id="orActiveBadge">Primary</span>
+            </div>
+            <p>Supports free-tier keys (<code>:free</code> + <code>openrouter/free</code>), smart tier detection, and 200+ models.</p>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="label-row">
+            <label for="orKeyInput">API Key Rotation Pool</label>
+            <span class="meta-count" id="orKeyCount">0 keys</span>
+          </div>
+          <div class="row-inline">
+            <input id="orKeyInput" type="password" autocomplete="off" placeholder="sk-or-v1-... (paste one or comma-separated keys)">
+            <button class="btn-secondary" id="orAddKeyBtn" type="button">Add</button>
+            <button class="btn-secondary has-spinner" id="orTestKeyBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">
+                <svg class="icon-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <svg class="icon-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/><path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              </span>
+              <span>Verify</span>
+            </button>
+          </div>
+          <div class="inline-msg" id="orKeyMsg" hidden></div>
+          <ul class="pool-list" id="orKeyList"></ul>
+        </div>
+
+        <div class="section-block">
+          <div class="label-row">
+            <label for="orAutoMode">Model Auto-Select &amp; Rotation Queue</label>
+            <span class="meta-count" id="orModelCount">1 model</span>
+          </div>
+          <div class="row-inline">
+            <select id="orAutoMode">
+              <option value="smart">Smart Auto (detect Free vs Paid key)</option>
+              <option value="free">Free Models Only ($0 + openrouter/free)</option>
+              <option value="balanced">Fast Balanced (Gemini Flash / GPT-4o Mini / Haiku)</option>
+              <option value="manual">Manual Queue Only</option>
+            </select>
+            <button class="btn-primary-sm has-spinner" id="orAutoSelectBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">
+                <svg class="icon-idle" viewBox="0 0 24 24" fill="currentColor"><path d="M11 2.5c.35 4.2 2.3 6.15 6.5 6.5-4.2.35-6.15 2.3-6.5 6.5-.35-4.2-2.3-6.15-6.5-6.5 4.2-.35 6.15-2.3 6.5-6.5Z"/></svg>
+                <svg class="icon-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/><path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              </span>
+              <span>Auto-select models</span>
+            </button>
+          </div>
+          <ul class="pool-list" id="orModelList"></ul>
+        </div>
+
+        <div class="section-block">
+          <div class="label-row">
+            <label for="orSearch">Live OpenRouter Model Lookup</label>
+            <span class="meta-count" id="orCatalogCount">Click Lookup to browse</span>
+          </div>
+          <div class="row-inline">
+            <input id="orSearch" type="text" autocomplete="off" placeholder="Search vendor/model or enter custom ID…">
+            <button class="btn-secondary" id="orAddCustomModelBtn" type="button" title="Add custom model ID">+ Add ID</button>
+            <button class="btn-secondary has-spinner" id="orLookupBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">
+                <svg class="icon-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <svg class="icon-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/><path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              </span>
+              <span>Lookup</span>
+            </button>
+          </div>
+          <div class="filter-row">
+            <button class="filter-chip active" type="button" data-or-filter="all">All models</button>
+            <button class="filter-chip" type="button" data-or-filter="free">Free ($0)</button>
+            <button class="filter-chip" type="button" data-or-filter="json">JSON / Structured</button>
+            <button class="filter-chip" type="button" data-or-filter="fast">Low-cost (&le;$0.8/M)</button>
+          </div>
+          <div class="catalog-list" id="orCatalogList" hidden></div>
+        </div>
+      </section>
+
+      <!-- GEMINI CARD -->
+      <section class="card provider-card" id="gemCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title-row">
+              <h2>Gemini (Google AI)</h2>
+              <span class="badge" id="gemActiveBadge">Backup</span>
+            </div>
+            <p>Direct Google AI Studio keys (<code>generativelanguage.googleapis.com</code>) with native JSON output.</p>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="label-row">
+            <label for="gemKeyInput">API Key Rotation Pool</label>
+            <span class="meta-count" id="gemKeyCount">0 keys</span>
+          </div>
+          <div class="row-inline">
+            <input id="gemKeyInput" type="password" autocomplete="off" placeholder="AIza... (paste one or comma-separated keys)">
+            <button class="btn-secondary" id="gemAddKeyBtn" type="button">Add</button>
+            <button class="btn-secondary has-spinner" id="gemTestKeyBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">
+                <svg class="icon-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <svg class="icon-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/><path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              </span>
+              <span>Verify</span>
+            </button>
+          </div>
+          <div class="inline-msg" id="gemKeyMsg" hidden></div>
+          <ul class="pool-list" id="gemKeyList"></ul>
+        </div>
+
+        <div class="section-block">
+          <div class="label-row">
+            <label>Model Rotation Queue</label>
+            <span class="meta-count" id="gemModelCount">1 model</span>
+          </div>
+          <div class="preset-row">
+            <span class="preset-caption">Quick add:</span>
+            <button class="filter-chip" type="button" data-gem-preset="gemini-2.5-flash">gemini-2.5-flash</button>
+            <button class="filter-chip" type="button" data-gem-preset="gemini-2.5-flash-lite">gemini-2.5-flash-lite</button>
+            <button class="filter-chip" type="button" data-gem-preset="gemini-2.5-pro">gemini-2.5-pro</button>
+          </div>
+          <ul class="pool-list" id="gemModelList"></ul>
+        </div>
+
+        <div class="section-block">
+          <div class="label-row">
+            <label for="gemSearch">Live Gemini Model Lookup</label>
+            <span class="meta-count" id="gemCatalogCount">Uses first Gemini key</span>
+          </div>
+          <div class="row-inline">
+            <input id="gemSearch" type="text" autocomplete="off" placeholder="Filter Gemini models or enter custom ID…">
+            <button class="btn-secondary" id="gemAddCustomModelBtn" type="button">+ Add ID</button>
+            <button class="btn-secondary has-spinner" id="gemLookupBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">
+                <svg class="icon-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <svg class="icon-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/><path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              </span>
+              <span>Lookup</span>
+            </button>
+          </div>
+          <div class="catalog-list" id="gemCatalogList" hidden></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Mail Design & Guardrails -->
+    <section class="card design-card">
+      <div class="card-header">
+        <div>
+          <h2>Mail Design &amp; Quality Guardrails</h2>
+          <p>Choose how emails are formatted and set non-blocking wording retention warnings.</p>
+        </div>
+      </div>
+
+      <div class="grid-two design-grid">
+        <div>
+          <div class="label-row">
+            <label for="styleMode">Email style mode</label>
+          </div>
+          <select id="styleMode">
+            <option value="bigovi">Bigovi Mail Design (fixed editorial tokens, cards &amp; signature)</option>
+            <option value="custom">Custom HTML (free-form inline table layout)</option>
+          </select>
+
+          <div class="field-spacer">
+            <div class="label-row">
+              <label for="eyebrow">Header eyebrow (Bigovi mode)</label>
+              <span class="meta-count">Optional</span>
+            </div>
+            <input id="eyebrow" type="text" placeholder="Leave empty to omit (Subject field sets header title)">
+            <small class="help-text">When composing an inline reply with no Subject field, the dark header banner is omitted automatically.</small>
+          </div>
+
+          <div class="field-spacer">
+            <div class="label-row">
+              <label for="minWordKeep">Wording warning threshold</label>
+              <strong id="minWordKeepLabel">80%</strong>
+            </div>
+            <input id="minWordKeep" class="slider" type="range" min="50" max="100" step="1" value="80">
+            <small class="help-text">Shows an amber warning toast (with one-click Undo) if fewer than this percentage of original draft words appear in the restyled email—never blocks generation.</small>
+          </div>
+        </div>
+
+        <div>
+          <div class="label-row">
+            <label for="customInstructions">Default custom instructions</label>
+            <span class="meta-count">Synced with Popup</span>
+          </div>
+          <textarea id="customInstructions" rows="3" placeholder="Optional tone or presentation notes applied to generations…"></textarea>
+
+          <div class="field-spacer">
+            <div class="label-row">
+              <label for="stylePrompt">Custom style direction (Custom HTML mode)</label>
+            </div>
+            <textarea id="stylePrompt" rows="4" placeholder="Clean, modern, readable. Light background, dark text…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Static Signature Section -->
+      <div class="section-block">
+        <div class="label-row">
+          <label>Static Signature (Bottom Zone)</label>
+          <label class="toggle-inline-opt">
+            <input type="checkbox" id="signatureEnabled" checked>
+            <span>Include static signature</span>
+          </label>
+        </div>
+        <div class="grid-two sig-grid" id="optSigFields">
+          <div>
+            <div class="label-row">
+              <label for="signatureAltName">Sender name (alt text)</label>
+            </div>
+            <input id="signatureAltName" type="text" placeholder="e.g. Essaidi Fouad">
+
+            <div class="field-spacer">
+              <div class="label-row">
+                <label for="signatureImageUrl">Signature image URL</label>
+                <span class="meta-count">Optional</span>
+              </div>
+              <input id="signatureImageUrl" type="text" placeholder="https://… (leave empty for text-only signature)">
+            </div>
+          </div>
+          <div>
+            <div class="label-row">
+              <label for="signatureWidth">Image width (px)</label>
+              <strong id="signatureWidthLabel">180px</strong>
+            </div>
+            <input id="signatureWidth" class="slider" type="range" min="80" max="320" step="10" value="180">
+
+            <div class="field-spacer">
+              <div class="label-row">
+                <label for="signatureText">Static footer line</label>
+                <span class="meta-count">Optional</span>
+              </div>
+              <input id="signatureText" type="text" placeholder="e.g. Founder · bigovi.com">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="card about-card" aria-label="About BMail">
+      <div class="about-row">
+        <div>
+          <h2>About</h2>
+          <p class="about-desc"><strong>BigoviMail (BMail)</strong> — made by <a href="https://fouadess04.github.io/me" target="_blank" rel="noopener noreferrer">Bigovi</a></p>
+        </div>
+        <a class="btn-secondary about-link" href="https://fouadess04.github.io/me" target="_blank" rel="noopener noreferrer">
+          Made by Bigovi &rarr;
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

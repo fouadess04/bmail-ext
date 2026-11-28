@@ -1,0 +1,134 @@
+name: Build & Release BMail
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish a GitHub Release with all built zips"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  package-web:
+    name: Package Chrome & Firefox Zips
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Read manifest version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Validate and build extension zips
+        run: node scripts/release.mjs --package
+
+      - name: Upload web extension zips
+        uses: actions/upload-artifact@v4
+        with:
+          name: bmail-web-zips
+          path: dist/*.zip
+
+  build-safari:
+    name: Build macOS Safari Extension (Unsigned / Free)
+    runs-on: macos-latest
+    needs: package-web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage clean extension files for Safari converter
+        run: |
+          mkdir -p safari-src
+          cp manifest.json config.js background.js content.js popup.html popup.css popup.js options.html options.css options.js safari-src/
+          cp -R icons safari-src/icons
+
+      - name: Convert Web Extension to macOS Safari Xcode project
+        run: |
+          xcrun safari-web-extension-converter ./safari-src \
+            --project-location ./safari-xcode \
+            --app-name "BMail" \
+            --bundle-identifier "io.github.fouadess04.bmail" \
+            --macos-only \
+            --no-open \
+            --no-prompt \
+            --force
+
+      - name: Compile unsigned BMail.app
+        run: |
+          VERSION="${{ needs.package-web.outputs.version }}"
+          xcodebuild \
+            -project "./safari-xcode/BMail/BMail.xcodeproj" \
+            -scheme "BMail (macOS)" \
+            -configuration Release \
+            -derivedDataPath ./safari-derived \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+          APP_PATH=$(find ./safari-derived/Build/Products/Release -maxdepth 2 -name "BMail.app" | head -n 1)
+          test -n "$APP_PATH"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "dist/bmail-safari-macos-unsigned-v${VERSION}.zip"
+
+      - name: Upload Safari macOS zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: bmail-safari-zip
+          path: dist/bmail-safari-macos-unsigned-*.zip
+
+  publish-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [package-web, build-safari]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.package-web.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          NOTES=$(cat <<'EOF'
+          ## BMail (BigoviMail) — Manual Distribution Packages
+
+          ### Included Builds
+          - **`bmail-chrome-v*.zip`** — Unzip and load via `chrome://extensions` → Developer mode → **Load unpacked** (works on Chrome, Brave, Edge, Arc).
+          - **`bmail-firefox-v*.zip`** — Load via `about:debugging` → **Load Temporary Add-on**, or submit/install as `.xpi` on Firefox Developer Edition / AMO.
+          - **`bmail-universal-v*.zip`** — Combined cross-browser manifest archive.
+          - **`bmail-safari-macos-unsigned-v*.zip`** — Unzip `BMail.app` on macOS, open it once, and enable Safari → **Develop** → **Allow Unsigned Extensions** (free unsigned build, no Apple Developer account required).
+          EOF
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/*.zip --clobber
+          else
+            gh release create "$TAG" release-artifacts/*.zip \
+              --title "BMail v${VERSION}" \
+              --notes "$NOTES"
+          fi

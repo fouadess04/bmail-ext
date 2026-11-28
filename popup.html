@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BMail</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand-mark" aria-hidden="true">
+        <img src="icons/bm_mark_white.svg" alt="BMail">
+      </div>
+      <div class="header-copy">
+        <div class="title-row">
+          <h1>BMail</h1>
+          <span class="save-badge" id="saveBadge" hidden>Saved</span>
+        </div>
+        <div class="status-pill" id="readinessPill">
+          <span class="status-dot" id="readinessDot"></span>
+          <span id="statusLine">Checking setup…</span>
+        </div>
+      </div>
+      <button class="icon-button" id="openOptions" type="button" title="Open full settings dashboard" aria-label="Open full settings dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+        </svg>
+      </button>
+    </header>
+
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab active" type="button" data-tab="generation">Generate</button>
+      <button class="tab" type="button" data-tab="config">Configure</button>
+    </nav>
+
+    <!-- GENERATE PANEL -->
+    <section class="panel active" id="generation">
+      <div class="mode-strip" role="radiogroup" aria-label="Generation mode">
+        <span class="mode-strip-label">Mode</span>
+        <div class="seg-group seg-compact">
+          <button class="seg-btn" type="button" data-gen-mode="offline">Offline</button>
+          <button class="seg-btn active" type="button" data-gen-mode="ai">AI Assisted</button>
+        </div>
+      </div>
+
+      <div class="field-head">
+        <label for="instructions">Custom instructions</label>
+        <span class="hint">Presentation &amp; tone only</span>
+      </div>
+      <div class="tone-chips" aria-label="Quick tone presets">
+        <button class="tone-chip" type="button" data-tone="Keep a warm, approachable tone.">Warmer</button>
+        <button class="tone-chip" type="button" data-tone="Use crisp visual hierarchy for quick scanning.">Crisp scan</button>
+        <button class="tone-chip" type="button" data-tone="Use formal executive presentation.">Formal</button>
+        <button class="tone-chip" type="button" data-tone="Highlight action items and links prominently.">Action focus</button>
+      </div>
+      <textarea id="instructions" rows="4" placeholder="Optional styling notes (e.g. highlight deadlines, warmer layout)…"></textarea>
+
+      <div class="banner" id="genBanner" hidden></div>
+
+      <button class="primary-button" id="generate" type="button">
+        <span class="btn-icon" aria-hidden="true">
+          <svg class="icon-idle" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M11 2.5c.35 4.2 2.3 6.15 6.5 6.5-4.2.35-6.15 2.3-6.5 6.5-.35-4.2-2.3-6.15-6.5-6.5 4.2-.35 6.15-2.3 6.5-6.5Z"/>
+            <path d="M18.5 14c.2 2.15 1.15 3.1 3.3 3.3-2.15.2-3.1 1.15-3.3 3.3-.2-2.15-1.15-3.1-3.3-3.3 2.15-.2 3.1-1.15 3.3-3.3Z"/>
+          </svg>
+          <svg class="icon-spin" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
+            <path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span id="generateLabel">Restyle in Gmail</span>
+      </button>
+    </section>
+
+    <!-- CONFIGURE PANEL -->
+    <section class="panel" id="config">
+      <div class="card-block">
+        <div class="field-head">
+          <label>Default mode</label>
+          <span class="hint">Offline or AI</span>
+        </div>
+        <div class="seg-group" role="radiogroup" aria-label="Default generation mode">
+          <button class="seg-btn active" type="button" data-gen-mode="ai">AI (Online + Fallback)</button>
+          <button class="seg-btn" type="button" data-gen-mode="offline">Offline (Local Theme)</button>
+        </div>
+
+        <div class="sub-field" id="aiFunctionWrap">
+          <div class="field-head">
+            <label>AI function</label>
+            <span class="hint">How AI handles text</span>
+          </div>
+          <div class="seg-group" role="radiogroup" aria-label="AI function">
+            <button class="seg-btn active" type="button" data-ai-fn="style">Remake style only</button>
+            <button class="seg-btn" type="button" data-ai-fn="reformulate">Reformulate + tone</button>
+          </div>
+          <div class="sub-field" id="aiToneWrap" hidden>
+            <div class="field-head">
+              <label for="aiTone">Reformulation tone</label>
+            </div>
+            <select id="aiTone">
+              <option value="professional">Professional &amp; formal</option>
+              <option value="warm">Warm &amp; approachable</option>
+              <option value="concise">Concise &amp; direct</option>
+              <option value="executive">Executive &amp; crisp</option>
+              <option value="friendly">Friendly &amp; polite</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-block">
+        <div class="field-head">
+          <label for="provider">Primary provider</label>
+          <label class="toggle-inline" title="Automatically switch to the other provider if all keys/models fail or aren't set">
+            <input type="checkbox" id="allowProviderFallback" checked>
+            <span>Auto-failover</span>
+          </label>
+        </div>
+        <div class="seg-group" role="radiogroup" aria-label="Primary provider">
+          <button class="seg-btn active" type="button" data-provider="openrouter">OpenRouter</button>
+          <button class="seg-btn" type="button" data-provider="gemini">Gemini</button>
+        </div>
+      </div>
+
+      <!-- API Keys Rotation Pool -->
+      <div class="card-block">
+        <div class="field-head">
+          <label for="newKeyInput"><span id="keyPoolLabel">OpenRouter</span> API keys</label>
+          <span class="hint" id="keyCountHint">0 keys</span>
+        </div>
+        <div class="input-row">
+          <div class="secret-wrap">
+            <input id="newKeyInput" type="password" autocomplete="off" placeholder="Paste key (or comma-separated keys)">
+            <button class="eye-btn" id="toggleKeyVis" type="button" title="Show or hide key" aria-label="Show or hide key">Show</button>
+          </div>
+          <button class="secondary-button" id="addKeyBtn" type="button">Add</button>
+        </div>
+        <ul class="item-list" id="keyList"></ul>
+      </div>
+
+      <!-- Models Rotation & OpenRouter Lookup / Auto-Select -->
+      <div class="card-block">
+        <div class="field-head">
+          <label><span id="modelPoolLabel">OpenRouter</span> models</label>
+          <span class="hint" id="modelCountHint">Rotating</span>
+        </div>
+
+        <div class="auto-bar" id="orAutoBar">
+          <select id="orAutoMode" aria-label="OpenRouter auto-select mode">
+            <option value="smart">Smart Auto (match key tier)</option>
+            <option value="free">Free Models Only ($0)</option>
+            <option value="balanced">Fast Balanced Pool</option>
+            <option value="manual">Manual List</option>
+          </select>
+          <button class="secondary-button has-spinner" id="autoSelectBtn" type="button" title="Inspect key tier and auto-select best OpenRouter models">
+            <span class="btn-icon" aria-hidden="true">
+              <svg class="icon-idle" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11 2.5c.35 4.2 2.3 6.15 6.5 6.5-4.2.35-6.15 2.3-6.5 6.5-.35-4.2-2.3-6.15-6.5-6.5 4.2-.35 6.15-2.3 6.5-6.5Z"/>
+              </svg>
+              <svg class="icon-spin" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
+                <path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span>Auto-select</span>
+          </button>
+        </div>
+
+        <ul class="item-list" id="modelPoolList"></ul>
+
+        <div class="lookup-box">
+          <div class="input-row">
+            <input id="modelSearch" type="text" autocomplete="off" placeholder="Search catalog or enter model ID…">
+            <button class="secondary-button" id="addCustomModelBtn" type="button" title="Add typed model ID">+</button>
+            <button class="secondary-button has-spinner" id="loadModelsBtn" type="button" title="Lookup live models">
+              <span class="btn-icon" aria-hidden="true">
+                <svg class="icon-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/>
+                  <path d="m20 20-3.5-3.5"/>
+                </svg>
+                <svg class="icon-spin" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
+                  <path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span>Lookup</span>
+            </button>
+          </div>
+
+          <div class="filter-bar" id="catalogFilters" hidden>
+            <button class="filter-pill active" type="button" data-filter="all">All</button>
+            <button class="filter-pill" type="button" data-filter="free">Free $0</button>
+            <button class="filter-pill" type="button" data-filter="json">JSON</button>
+            <button class="filter-pill" type="button" data-filter="fast">Low-cost</button>
+          </div>
+
+          <div class="catalog-results" id="catalogResults" hidden></div>
+        </div>
+      </div>
+
+      <div class="banner" id="cfgBanner" hidden></div>
+    </section>
+
+    <footer class="about-footer" aria-label="About BMail">
+      <span><strong>BigoviMail (BMail)</strong> · made by</span>
+      <a href="https://fouadess04.github.io/me" target="_blank" rel="noopener noreferrer">Bigovi</a>
+    </footer>
+  </main>
+  <script src="config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
