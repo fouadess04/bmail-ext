@@ -1,0 +1,52 @@
+{
+  "schema": "bmail-config-v1",
+  "name": "Benseghier — Dark Navy",
+  "theme": {
+    "bgPage": "#F2F5F9",
+    "bgContainer": "#FFFFFF",
+    "border": "#DCE3EE",
+    "divider": "#E6ECF4",
+    "ink": "#0F2140",
+    "headerEyebrowColor": "#93AED6",
+    "body": "#334155",
+    "muted": "#7B8FA8",
+    "desc": "#4E5F78",
+    "cardBg": "#F8FAFC",
+    "copy": "#24344D",
+    "accents": [
+      "#0F2140",
+      "#1E4B7A",
+      "#2C5E5A",
+      "#5A4D7A",
+      "#7A633E"
+    ],
+    "sansFont": "'Inter', Arial, sans-serif",
+    "serifFont": "'Source Serif 4', Georgia, serif",
+    "cardTitleUsesSerif": false
+  },
+  "signature": {
+    "enabled": true,
+    "imageUrl": "https://bpublic.vercel.app/Signature/signature-benseghier.gif",
+    "altName": "Benseghier",
+    "width": 180,
+    "text": "",
+    "filter": ""
+  },
+  "defaults": {
+    "generationMode": "ai",
+    "aiFunction": "style",
+    "aiTone": "professional",
+    "provider": "gemini",
+    "allowProviderFallback": true,
+    "openrouterAutoMode": "smart",
+    "openrouterModels": [
+      "openrouter/auto"
+    ],
+    "geminiModels": [
+      "gemini-3.5-flash"
+    ],
+    "eyebrow": "",
+    "customInstructions": "",
+    "minWordKeep": 80
+  }
+}
