@@ -183,18 +183,23 @@
     const alt = esc(sigCfg.altName || "");
     const width = Number(sigCfg.width) || 180;
     const filterRule = sigCfg.filter ? `filter:${esc(sigCfg.filter)};` : "";
-    const extraText = enabled && sigCfg.text ? escBr(sigCfg.text) : "";
+    const rawLines = enabled && sigCfg.text
+      ? String(sigCfg.text).split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+      : [];
 
-    let inner = "";
-    if (signoff) inner += `${signoff}`;
+    let html = "";
+    if (signoff) {
+      html += `<p style="font-family:${SANS};font-size:14px;line-height:1.7;color:${T.body};margin:0 0 ${rawLines.length || imgSrc ? "10px" : "0"} 0;">${signoff}</p>`;
+    }
+    if (rawLines.length) {
+      const firstLine = `<strong style="color:${T.ink};font-size:13.5px;">${esc(rawLines[0])}</strong>`;
+      const restLines = rawLines.slice(1).map(l => esc(l)).join("<br>");
+      html += `<p style="font-family:${SANS};font-size:12.5px;line-height:1.55;color:${T.desc};margin:0 0 ${imgSrc ? "8px" : "0"} 0;">${firstLine}${restLines ? "<br>" + restLines : ""}</p>`;
+    }
     if (imgSrc) {
-      inner += `${signoff ? "<br>" : ""}<img src="${imgSrc}" alt="${alt}" width="${width}" style="display:block;margin-top:8px;mix-blend-mode:exclusion;${filterRule}">`;
+      html += `<p style="margin:0;"><img src="${imgSrc}" alt="${alt}" width="${width}" style="display:block;margin-top:4px;mix-blend-mode:exclusion;${filterRule}"></p>`;
     }
-    if (extraText) {
-      inner += `${inner ? "<br>" : ""}<span style="font-family:${SANS};font-size:12.5px;color:${T.muted};">${extraText}</span>`;
-    }
-    if (!inner) return "";
-    return `<p style="font-family:${SANS};font-size:14px;line-height:1.7;color:${T.body};margin:0;">${inner}</p>`;
+    return html;
   }
 
   function wrapBigoviChrome({ innerBodyHtml, signoff = "", subject = "", eyebrow = "", rtl = false, showDivider = true, sigCfg = {} }) {

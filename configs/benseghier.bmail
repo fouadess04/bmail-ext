@@ -27,9 +27,9 @@
   "signature": {
     "enabled": true,
     "imageUrl": "https://bpublic.vercel.app/Signature/signature-benseghier.gif",
-    "altName": "Benseghier",
+    "altName": "Pr Benseghier Sofiane",
     "width": 180,
-    "text": "",
+    "text": "Pr Benseghier Sofiane\nMaitre de conférences en Parasitologie-Mycologie\nFaculté de médecine\nUniversité Saad Dahlab- Blida1\nMobile : +213 661141267 / +213550096014",
     "filter": "brightness(0.7) sepia(1) saturate(0.7) hue-rotate(0deg) brightness(1.03)"
   },
   "defaults": {
